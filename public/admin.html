@@ -30,7 +30,8 @@
         <div class="stat"><b id="s-cards">–</b><span>Active cards</span></div>
         <div class="stat"><b id="s-stamps">–</b><span>Stamps, last 30 days</span></div>
         <div class="stat"><b id="s-rewards">–</b><span>Rewards used, last 30 days</span></div>
-        <div class="stat"><b id="s-ready">–</b><span>Rewards waiting</span></div>
+        <div class="stat"><b id="s-earned">–</b><span>Cards completed, last 30 days</span></div>
+        <div class="stat"><b id="s-ready">–</b><span>Rewards waiting to be used</span></div>
       </div>
 
       <div class="grid2">
@@ -52,7 +53,7 @@
           <div class="panel" id="detail" hidden>
             <h2 id="d-name"></h2>
             <p class="muted"><span id="d-phone"></span> · <span id="d-email"></span><br>Card <b id="d-code"></b> · joined <span id="d-joined"></span></p>
-            <p><span class="pill" id="d-stamps"></span> <span class="pill gold" id="d-ready" hidden>Reward ready</span> <span class="pill red" id="d-void" hidden>Cancelled</span> <span class="muted small" id="d-redeemed"></span></p>
+            <p><span class="pill" id="d-stamps"></span> <span class="pill gold" id="d-ready" hidden></span> <span class="pill red" id="d-void" hidden>Cancelled</span> <span class="muted small" id="d-redeemed"></span></p>
 
             <div class="actions">
               <a class="btn" id="d-wa" target="_blank" rel="noopener">Send card on WhatsApp</a>
@@ -63,7 +64,8 @@
 
             <h2>Fix stamps</h2>
             <form class="inline" id="adjust">
-              <input id="a-stamps" type="number" min="0" inputmode="numeric" placeholder="Stamps">
+              <input id="a-stamps" type="number" min="0" inputmode="numeric" placeholder="Stamps" aria-label="Stamps on card">
+              <input id="a-rewards" type="number" min="0" max="20" inputmode="numeric" placeholder="Rewards" aria-label="Rewards ready">
               <input id="a-note" placeholder="Reason (required)" maxlength="200">
               <button type="submit">Save</button>
             </form>

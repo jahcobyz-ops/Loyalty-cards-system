@@ -153,12 +153,16 @@ function client() {
 
 test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async () => {
   const anon = client();
+  const OBJ = (code) => googleObjects.get(`3388000000012345678.${code}`);
+
+  // --- program rules
+  let r = await anon('/api/join');
+  assert.equal(r.data.program.goal, 8);
+  assert.equal(r.data.program.minAmount, 12);
+  assert.equal(r.data.program.stampRule, 'per_amount');
+  assert.equal(r.data.program.rewardText, 'CI$6 off your next ride');
 
   // --- sign-up
-  let r = await anon('/api/join');
-  assert.equal(r.data.program.goal, 10);
-  assert.equal(r.data.program.minAmount, 12);
-
   r = await anon('/api/join', { method: 'POST', body: { name: 'Jane Rider', phone: '123', consent: true } });
   assert.equal(r.status, 400);
   r = await anon('/api/join', { method: 'POST', body: { name: 'Jane Rider', phone: '345-555-0101' } });
@@ -179,15 +183,17 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   r = await anon(`/api/card?c=${code}&t=${token}`);
   assert.equal(r.status, 200);
   assert.equal(r.data.card.stamps, 0);
+  assert.equal(r.data.card.goal, 8);
+  assert.equal(r.data.card.rewardsAvailable, 0);
   assert.ok(r.data.appleUrl);
   assert.match(r.data.googleUrl, /^https:\/\/pay\.google\.com\/gp\/v\/save\//);
   const jwt = r.data.googleUrl.split('/').pop();
   const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
   assert.equal(payload.typ, 'savetowallet');
   assert.equal(payload.payload.loyaltyObjects[0].id, `3388000000012345678.${code}`);
-  const gObj = googleObjects.get(`3388000000012345678.${code}`);
-  assert.equal(gObj.loyaltyPoints.balance.string, '0 / 10');
-  assert.equal(gObj.barcode.value, code);
+  assert.equal(OBJ(code).loyaltyPoints.balance.string, '0 / 8');
+  assert.equal(OBJ(code).secondaryLoyaltyPoints.balance.int, 0);
+  assert.equal(OBJ(code).barcode.value, code);
   assert.equal(googleClass.id, '3388000000012345678.quickruns_loyalty', 'program class created automatically');
   assert.equal(googleClass.programLogo.sourceUri.uri, `${BASE}/brand/logo-square.png`);
 
@@ -234,29 +240,68 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   r = await driver(`/api/staff?a=card&code=${code.toLowerCase()}`);
   assert.equal(r.data.card.name, 'Jane Rider');
 
-  r = await driver('/api/staff?a=stamp', { method: 'POST', body: { code, amount: 11.5 } });
+  const stamp = (amount, force = true) => driver('/api/staff?a=stamp', { method: 'POST', body: { code, amount, force } });
+
+  // Under CI$12: no stamp.
+  r = await stamp(11.5, false);
   assert.equal(r.status, 400);
   assert.match(r.data.error, /under the minimum/);
 
+  // CI$25 = 2 stamps (1 per full CI$12).
   const hitsBefore = apnsHits.length;
   r = await driver('/api/staff?a=stamp', { method: 'POST', body: { code, amount: 25, note: 'Airport' } });
   assert.equal(r.status, 200);
-  assert.equal(r.data.card.stamps, 1);
+  assert.equal(r.data.added, 2);
+  assert.equal(r.data.rewardsEarned, 0);
+  assert.equal(r.data.card.stamps, 2);
   assert.deepEqual(r.data.warnings, []);
   assert.equal(apnsHits.length, hitsBefore + 1, 'iPhone was told to update');
   assert.equal(apnsHits.at(-1).path, '/3/device/push-1');
   assert.equal(apnsHits.at(-1).topic, PASS_TYPE);
   assert.equal(apnsHits.at(-1).body, '{}');
-  assert.equal(googleObjects.get(`3388000000012345678.${code}`).loyaltyPoints.balance.string, '1 / 10');
-  assert.match(googleObjects.get(`3388000000012345678.${code}`).heroImage.sourceUri.uri, /google-1\.png$/);
+  assert.equal(OBJ(code).loyaltyPoints.balance.string, '2 / 8');
+  assert.match(OBJ(code).heroImage.sourceUri.uri, /google-2\.png$/);
 
   r = await anon(`/wallet/v1/devices/${dev}/registrations/${PASS_TYPE}?passesUpdatedSince=${tag}`);
   assert.equal(r.status, 200, 'device sees the card changed');
 
-  r = await driver('/api/staff?a=stamp', { method: 'POST', body: { code, amount: 15 } });
-  assert.equal(r.status, 409, 'double tap within 10 minutes is caught');
-  r = await driver('/api/staff?a=stamp', { method: 'POST', body: { code, amount: 15, force: true } });
-  assert.equal(r.data.card.stamps, 2);
+  // Double tap within 10 minutes is caught; confirming adds it.
+  r = await stamp(15, false);
+  assert.equal(r.status, 409);
+  r = await stamp(15);
+  assert.equal(r.data.card.stamps, 3);
+
+  // CI$60 = 5 stamps: 3 + 5 = 8 → card complete, resets to 0, reward saved.
+  r = await stamp(60);
+  assert.equal(r.data.added, 5);
+  assert.equal(r.data.rewardsEarned, 1);
+  assert.equal(r.data.card.stamps, 0);
+  assert.equal(r.data.card.rewardsAvailable, 1);
+  assert.equal(r.data.card.rewardReady, true);
+  assert.equal(OBJ(code).loyaltyPoints.balance.string, '0 / 8');
+  assert.equal(OBJ(code).secondaryLoyaltyPoints.balance.int, 1);
+
+  // Stamping keeps working while a reward is waiting.
+  r = await stamp(50); // 4 stamps → 4
+  assert.equal(r.data.card.stamps, 4);
+  r = await stamp(60); // 5 stamps → 9 → 1 reward, 1 carries over
+  assert.equal(r.data.rewardsEarned, 1);
+  assert.equal(r.data.card.stamps, 1, 'extra stamp carries over');
+  assert.equal(r.data.card.rewardsAvailable, 2);
+
+  // A big fare can fill more than one card: CI$200 = 16 stamps → 17 → 2 rewards, 1 carries over.
+  r = await stamp(200);
+  assert.equal(r.data.added, 16);
+  assert.equal(r.data.rewardsEarned, 2);
+  assert.equal(r.data.card.stamps, 1);
+  assert.equal(r.data.card.rewardsAvailable, 4);
+
+  // Using a reward takes one off; stamps on the card are untouched.
+  r = await driver('/api/staff?a=redeem', { method: 'POST', body: { code } });
+  assert.equal(r.data.card.rewardsAvailable, 3);
+  assert.equal(r.data.card.stamps, 1);
+  assert.equal(r.data.card.rewardsRedeemed, 1);
+  assert.equal(OBJ(code).secondaryLoyaltyPoints.balance.int, 3);
 
   r = await driver('/api/admin?a=stats');
   assert.equal(r.status, 403, 'drivers cannot use admin');
@@ -267,27 +312,30 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   r = await admin('/api/admin?a=cards&q=jane');
   assert.equal(r.data.cards.length, 1);
   assert.equal(r.data.cards[0].phone_display, '+1 (345) 555-0101');
+  assert.equal(r.data.cards[0].rewards_available, 3);
   r = await admin(`/api/admin?a=card&code=${code}`);
-  assert.equal(r.data.history.length, 2);
+  assert.equal(r.data.history.length, 7);
+  const completed = r.data.history.filter((h) => h.kind === 'stamp' && h.rewards_delta > 0);
+  assert.equal(completed.length, 3);
   assert.equal(r.data.card.link, `${BASE}/card?c=${code}&t=${token}`);
   assert.match(r.data.card.whatsappLink, /^https:\/\/wa\.me\/13455550101\?text=/);
 
-  r = await admin('/api/admin?a=adjust', { method: 'POST', body: { code, stamps: 10, note: '' } });
-  assert.equal(r.status, 400, 'reason required');
-  r = await admin('/api/admin?a=adjust', { method: 'POST', body: { code, stamps: 10, note: 'Test: fill card' } });
-  assert.equal(r.data.card.rewardReady, true);
-
-  r = await driver('/api/staff?a=stamp', { method: 'POST', body: { code, amount: 30, force: true } });
-  assert.equal(r.status, 400);
-  assert.match(r.data.error, /full/);
-  r = await driver('/api/staff?a=redeem', { method: 'POST', body: { code } });
-  assert.equal(r.data.card.stamps, 0);
-  assert.equal(r.data.card.rewardsRedeemed, 1);
-  r = await driver('/api/staff?a=redeem', { method: 'POST', body: { code } });
-  assert.equal(r.status, 400);
-
   r = await admin('/api/admin?a=stats');
+  assert.equal(r.data.stats.rewards_earned_30d, 4);
   assert.equal(r.data.stats.rewards_30d, 1);
+  assert.equal(r.data.stats.rewards_ready, 3);
+
+  r = await admin('/api/admin?a=adjust', { method: 'POST', body: { code, stamps: 3, rewards: 0, note: '' } });
+  assert.equal(r.status, 400, 'reason required');
+  r = await admin('/api/admin?a=adjust', { method: 'POST', body: { code, stamps: 8, rewards: 0, note: 'Test' } });
+  assert.equal(r.status, 400, 'a full card is a reward, not 8 stamps');
+  r = await admin('/api/admin?a=adjust', { method: 'POST', body: { code, stamps: 3, rewards: 0, note: 'Test: correction' } });
+  assert.equal(r.data.card.stamps, 3);
+  assert.equal(r.data.card.rewardsAvailable, 0);
+
+  r = await driver('/api/staff?a=redeem', { method: 'POST', body: { code } });
+  assert.equal(r.status, 400);
+  assert.match(r.data.error, /no reward/);
 
   // --- staff management
   r = await admin('/api/admin?a=staff-create', { method: 'POST', body: { name: 'New Guy', pin: '246810' } });
@@ -304,7 +352,7 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   // --- void card: wallets updated, no more stamps
   r = await admin('/api/admin?a=status', { method: 'POST', body: { code, status: 'void', note: 'Test' } });
   assert.equal(r.data.card.status, 'void');
-  assert.equal(googleObjects.get(`3388000000012345678.${code}`).state, 'INACTIVE');
+  assert.equal(OBJ(code).state, 'INACTIVE');
 
   // --- APNs says the device is gone: registration is removed
   apnsStatus = 410;
@@ -321,7 +369,7 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   assert.equal(r.status, 429);
 
   // --- pages are served
-  for (const p of ['/', '/card', '/staff', '/admin', '/strips/google-5.png', '/vendor/jsQR.js']) {
+  for (const p of ['/', '/card', '/staff', '/admin', '/strips/google-8.png', '/vendor/jsQR.js']) {
     r = await anon(p);
     assert.equal(r.status, 200, p);
   }

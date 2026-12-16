@@ -23,8 +23,10 @@ create table if not exists cards (
   customer_id      uuid not null references customers(id) on delete cascade,
   code             text not null unique,       -- printed on the card and inside the QR code
   auth_token       text not null,              -- secret: card link + Apple Wallet authentication
-  stamps           int  not null default 0 check (stamps >= 0),
+  stamps           int  not null default 0 check (stamps >= 0),   -- stamps on the current card
+  rewards_available int not null default 0 check (rewards_available >= 0),  -- earned, not used yet
   rewards_redeemed int  not null default 0,
+  last_event       text not null default 'created',  -- what changed last (drives the wallet message)
   status           text not null default 'active' check (status in ('active', 'void')),
   google_object    boolean not null default false,  -- Google Wallet object has been created
   created_at       timestamptz not null default now(),
@@ -49,6 +51,7 @@ create table if not exists card_events (
   amount_ci     numeric(10, 2),
   stamps_delta  int not null default 0,
   stamps_after  int not null,
+  rewards_delta int not null default 0,   -- +1 when a card is completed, -1 when a reward is used
   note          text,
   created_at    timestamptz not null default now()
 );
@@ -90,7 +93,9 @@ as $$
     'code', p_card.code,
     'auth_token', p_card.auth_token,
     'stamps', p_card.stamps,
+    'rewards_available', p_card.rewards_available,
     'rewards_redeemed', p_card.rewards_redeemed,
+    'last_event', p_card.last_event,
     'status', p_card.status,
     'google_object', p_card.google_object,
     'created_at', p_card.created_at,
@@ -175,9 +180,11 @@ $$;
 
 -- ---------------------------------------------------------------- stamping
 
--- Adds a stamp. Locks the card row so two drivers can't double-stamp at once.
+-- Adds stamps for a ride. Locks the card row so two drivers can't stamp at once.
+--   p_rule = 'per_amount' : 1 stamp for every full p_min spent (CI$36 ride = 3 stamps)
 --   p_rule = 'per_ride'   : 1 stamp for a ride of at least p_min
---   p_rule = 'per_amount' : 1 stamp for every full p_min spent
+-- When the card reaches p_goal it resets: the reward is saved (rewards_available + 1)
+-- and any extra stamps from the same ride carry over to the new card.
 -- p_force skips the "stamped in the last 10 minutes" double-tap check.
 create or replace function add_stamp(
   p_code text, p_amount numeric, p_staff uuid,
@@ -190,6 +197,8 @@ declare
   v_card cards;
   v_last timestamptz;
   v_add int;
+  v_total int;
+  v_earned int;
 begin
   select * into v_card from cards where code = upper(p_code) for update;
   if not found then
@@ -201,9 +210,6 @@ begin
   if p_amount is null or p_amount < p_min then
     return json_build_object('ok', false, 'error', 'below_minimum');
   end if;
-  if v_card.stamps >= p_goal then
-    return json_build_object('ok', false, 'error', 'reward_ready', 'card', card_json(v_card));
-  end if;
 
   if not p_force then
     select max(created_at) into v_last from card_events
@@ -213,24 +219,30 @@ begin
     end if;
   end if;
 
-  if p_rule = 'per_amount' then
-    v_add := floor(p_amount / p_min)::int;
-  else
+  if p_rule = 'per_ride' then
     v_add := 1;
+  else
+    v_add := floor(p_amount / p_min)::int;
   end if;
-  v_add := least(v_add, p_goal - v_card.stamps);
+  v_total := v_card.stamps + v_add;
+  v_earned := v_total / p_goal;
 
-  update cards set stamps = stamps + v_add, updated_at = now()
+  update cards
+  set stamps = v_total % p_goal,
+      rewards_available = rewards_available + v_earned,
+      last_event = 'stamp',
+      updated_at = now()
   where id = v_card.id returning * into v_card;
 
-  insert into card_events (card_id, staff_id, kind, amount_ci, stamps_delta, stamps_after, note)
-  values (v_card.id, p_staff, 'stamp', p_amount, v_add, v_card.stamps, nullif(trim(coalesce(p_note, '')), ''));
+  insert into card_events (card_id, staff_id, kind, amount_ci, stamps_delta, stamps_after, rewards_delta, note)
+  values (v_card.id, p_staff, 'stamp', p_amount, v_add, v_card.stamps, v_earned,
+          nullif(trim(coalesce(p_note, '')), ''));
 
-  return json_build_object('ok', true, 'added', v_add, 'card', card_json(v_card));
+  return json_build_object('ok', true, 'added', v_add, 'rewards_earned', v_earned, 'card', card_json(v_card));
 end $$;
 
--- Uses the reward on a full card and starts a new card (stamps back to 0).
-create or replace function redeem_reward(p_code text, p_staff uuid, p_goal int, p_note text default null)
+-- Uses one saved reward (the driver takes it off the current ride).
+create or replace function redeem_reward(p_code text, p_staff uuid, p_note text default null)
 returns json language plpgsql volatile
 set search_path = public
 as $$
@@ -244,33 +256,41 @@ begin
   if v_card.status <> 'active' then
     return json_build_object('ok', false, 'error', 'void');
   end if;
-  if v_card.stamps < p_goal then
-    return json_build_object('ok', false, 'error', 'not_enough_stamps', 'card', card_json(v_card));
+  if v_card.rewards_available < 1 then
+    return json_build_object('ok', false, 'error', 'no_reward', 'card', card_json(v_card));
   end if;
 
   update cards
-  set stamps = stamps - p_goal, rewards_redeemed = rewards_redeemed + 1, updated_at = now()
+  set rewards_available = rewards_available - 1,
+      rewards_redeemed = rewards_redeemed + 1,
+      last_event = 'redeem',
+      updated_at = now()
   where id = v_card.id returning * into v_card;
 
-  insert into card_events (card_id, staff_id, kind, stamps_delta, stamps_after, note)
-  values (v_card.id, p_staff, 'redeem', -p_goal, v_card.stamps, nullif(trim(coalesce(p_note, '')), ''));
+  insert into card_events (card_id, staff_id, kind, stamps_delta, stamps_after, rewards_delta, note)
+  values (v_card.id, p_staff, 'redeem', 0, v_card.stamps, -1, nullif(trim(coalesce(p_note, '')), ''));
 
   return json_build_object('ok', true, 'card', card_json(v_card));
 end $$;
 
 -- ---------------------------------------------------------------- admin
 
--- Admin correction: set the stamp count directly. A reason is required.
-create or replace function adjust_stamps(p_code text, p_staff uuid, p_stamps int, p_goal int, p_note text)
+-- Admin correction: set the stamps on the current card (0 to goal - 1) and the
+-- number of saved rewards. A reason is required and kept in the history.
+create or replace function adjust_stamps(
+  p_code text, p_staff uuid, p_stamps int, p_rewards int, p_goal int, p_note text)
 returns json language plpgsql volatile
 set search_path = public
 as $$
 declare
   v_card cards;
-  v_before int;
+  v_before cards;
 begin
-  if p_stamps is null or p_stamps < 0 or p_stamps > p_goal then
+  if p_stamps is null or p_stamps < 0 or p_stamps >= p_goal then
     return json_build_object('ok', false, 'error', 'invalid_stamps');
+  end if;
+  if p_rewards is null or p_rewards < 0 or p_rewards > 20 then
+    return json_build_object('ok', false, 'error', 'invalid_rewards');
   end if;
   if coalesce(trim(p_note), '') = '' then
     return json_build_object('ok', false, 'error', 'note_required');
@@ -279,11 +299,13 @@ begin
   if not found then
     return json_build_object('ok', false, 'error', 'not_found');
   end if;
-  v_before := v_card.stamps;
-  update cards set stamps = p_stamps, updated_at = now()
+  v_before := v_card;
+  update cards
+  set stamps = p_stamps, rewards_available = p_rewards, last_event = 'adjust', updated_at = now()
   where id = v_card.id returning * into v_card;
-  insert into card_events (card_id, staff_id, kind, stamps_delta, stamps_after, note)
-  values (v_card.id, p_staff, 'adjust', p_stamps - v_before, p_stamps, trim(p_note));
+  insert into card_events (card_id, staff_id, kind, stamps_delta, stamps_after, rewards_delta, note)
+  values (v_card.id, p_staff, 'adjust', p_stamps - v_before.stamps, p_stamps,
+          p_rewards - v_before.rewards_available, trim(p_note));
   return json_build_object('ok', true, 'card', card_json(v_card));
 end $$;
 
@@ -301,7 +323,7 @@ begin
   if not found then
     return json_build_object('ok', false, 'error', 'not_found');
   end if;
-  update cards set status = p_status, updated_at = now()
+  update cards set status = p_status, last_event = 'status', updated_at = now()
   where id = v_card.id returning * into v_card;
   insert into card_events (card_id, staff_id, kind, stamps_delta, stamps_after, note)
   values (v_card.id, p_staff, 'void', 0, v_card.stamps,
@@ -314,7 +336,7 @@ returns json language sql stable
 set search_path = public
 as $$
   select coalesce(json_agg(x order by x.last_activity desc), '[]'::json) from (
-    select k.code, k.stamps, k.rewards_redeemed, k.status, k.created_at,
+    select k.code, k.stamps, k.rewards_available, k.rewards_redeemed, k.status, k.created_at,
            k.updated_at as last_activity, c.name, c.phone, c.email
     from cards k join customers c on c.id = k.customer_id
     where coalesce(p_search, '') = ''
@@ -333,7 +355,8 @@ set search_path = public
 as $$
   select coalesce(json_agg(json_build_object(
            'kind', e.kind, 'amount_ci', e.amount_ci, 'stamps_delta', e.stamps_delta,
-           'stamps_after', e.stamps_after, 'note', e.note, 'created_at', e.created_at,
+           'stamps_after', e.stamps_after, 'rewards_delta', e.rewards_delta,
+           'note', e.note, 'created_at', e.created_at,
            'staff', s.name) order by e.created_at desc), '[]'::json)
   from card_events e
   join cards k on k.id = e.card_id
@@ -341,7 +364,7 @@ as $$
   where k.code = upper(p_code)
 $$;
 
-create or replace function program_stats(p_goal int)
+create or replace function program_stats()
 returns json language sql stable
 set search_path = public
 as $$
@@ -351,7 +374,9 @@ as $$
                    where kind = 'stamp' and created_at > now() - interval '30 days'),
     'rewards_30d', (select count(*) from card_events
                     where kind = 'redeem' and created_at > now() - interval '30 days'),
-    'rewards_ready', (select count(*) from cards where status = 'active' and stamps >= p_goal)
+    'rewards_earned_30d', (select coalesce(sum(rewards_delta), 0) from card_events
+                           where kind = 'stamp' and created_at > now() - interval '30 days'),
+    'rewards_ready', (select coalesce(sum(rewards_available), 0) from cards where status = 'active')
   )
 $$;
 

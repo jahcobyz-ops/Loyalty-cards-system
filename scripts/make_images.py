@@ -5,7 +5,7 @@ Run:  python3 scripts/make_images.py path/to/logo-on-black.png [GOAL]
 - The source is the round Quick Runs logo (logo on black inside a red ring),
   the same file the website uses as favicon.png. Replace it with the original
   high-resolution logo file for sharper cards.
-- GOAL is the number of stamps on a full card (default 10). Re-run this
+- GOAL is the number of stamps on a full card (default 8). Re-run this
   script if you change LOYALTY_GOAL.
 
 Needs Pillow (pip install pillow) and the Inter font (falls back to DejaVu).
@@ -107,7 +107,7 @@ def stamp_strip(width, height, filled, goal):
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    goal = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+    goal = int(sys.argv[2]) if len(sys.argv) > 2 else 8
     src = Image.open(sys.argv[1]).convert("RGBA")
     os.makedirs(PASS, exist_ok=True)
     os.makedirs(os.path.join(PUBLIC, "brand"), exist_ok=True)

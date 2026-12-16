@@ -19,7 +19,7 @@ export default handler(async (req, res) => {
   const admin = await requireStaff(req, 'admin');
 
   if (action === 'stats' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, stats: await rpc('program_stats', { p_goal: cfg.goal }) });
+    return sendJson(res, 200, { ok: true, stats: await rpc('program_stats') });
   }
 
   if (action === 'cards' && req.method === 'GET') {
@@ -57,11 +57,16 @@ export default handler(async (req, res) => {
   if (action === 'adjust' && req.method === 'POST') {
     const body = await readJson(req);
     const r = await rpc('adjust_stamps', {
-      p_code: cleanCode(body.code), p_staff: admin.id, p_stamps: Number.parseInt(body.stamps, 10),
+      p_code: cleanCode(body.code), p_staff: admin.id,
+      p_stamps: Number.parseInt(body.stamps, 10), p_rewards: Number.parseInt(body.rewards, 10),
       p_goal: cfg.goal, p_note: String(body.note || '').slice(0, 200),
     });
     if (!r.ok) {
-      const msg = { invalid_stamps: `Stamps must be 0 to ${cfg.goal}.`, note_required: 'Add a reason for the change.' }[r.error];
+      const msg = {
+        invalid_stamps: `Stamps must be 0 to ${cfg.goal - 1}. A full card turns into a reward.`,
+        invalid_rewards: 'Rewards ready must be 0 to 20.',
+        note_required: 'Add a reason for the change.',
+      }[r.error];
       throw new HttpError(400, msg || r.error);
     }
     const warnings = await refreshWallets(r.card);

@@ -16,9 +16,8 @@
       $('staff-name').textContent = data.staff.name;
       $('who').hidden = false;
       $('rule').textContent = program.stampRule === 'per_amount'
-        ? `1 stamp for every ${QR.money(program.minAmount)}. Under ${QR.money(program.minAmount)} gets no stamp.`
-        : `Rides of ${QR.money(program.minAmount)} or more get 1 stamp.`;
-      $('f-reward').textContent = program.rewardText;
+        ? `Enter what the client paid. 1 stamp for every ${QR.money(program.minAmount)} (rides only).`
+        : `Enter what the client paid. Rides of ${QR.money(program.minAmount)} or more get 1 stamp.`;
       view('scan');
     } else {
       $('who').hidden = true;
@@ -107,7 +106,8 @@
     QR.dots($('f-dots'), card.stamps, card.goal);
     $('f-void').hidden = card.status === 'active';
     $('f-ready').hidden = !card.rewardReady;
-    $('stamp-form').hidden = card.status !== 'active' || card.rewardReady;
+    $('f-ready-text').textContent = `${card.rewardsAvailable > 1 ? `${card.rewardsAvailable} rewards` : 'Reward'} ready to use (${card.rewardText}). Take it off this ride's fare, then tap the button.`;
+    $('stamp-form').hidden = card.status !== 'active';
   }
 
   async function lookup(raw) {
@@ -120,6 +120,7 @@
     $('code').value = '';
     $('amount').value = '';
     $('note').value = '';
+    $('earns').hidden = true;
     $('result').hidden = true;
     showCard(data.card);
     view('found');
@@ -149,10 +150,25 @@
     showCard(data.card);
     $('amount').value = '';
     $('note').value = '';
-    report(data, data.card.rewardReady
-      ? `Stamp added. ${data.card.name} unlocked the reward!`
-      : `Stamp added. ${data.card.stamps} / ${data.card.goal}.`);
+    $('earns').hidden = true;
+    const added = `${data.added} ${data.added === 1 ? 'stamp' : 'stamps'} added`;
+    report(data, data.rewardsEarned > 0
+      ? `${added}. Card complete! ${data.card.name} earned ${data.rewardsEarned > 1 ? `${data.rewardsEarned} rewards` : 'the reward'} for their next ride. New card: ${data.card.stamps} / ${data.card.goal}.`
+      : `${added}. ${data.card.stamps} / ${data.card.goal}.`);
   }
+
+  // Live preview: how many stamps this amount earns.
+  $('amount').addEventListener('input', () => {
+    const amount = Number($('amount').value);
+    const min = program.minAmount;
+    const out = $('earns');
+    if (!amount) { out.hidden = true; return; }
+    const n = amount < min ? 0 : program.stampRule === 'per_ride' ? 1 : Math.floor(amount / min);
+    out.hidden = false;
+    out.textContent = n === 0
+      ? `Under ${QR.money(min)}: no stamp.`
+      : `This ride earns ${n} ${n === 1 ? 'stamp' : 'stamps'}.`;
+  });
 
   $('stamp-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -162,12 +178,12 @@
   });
 
   $('redeem').addEventListener('click', async () => {
-    if (!window.confirm(`Use ${current.name}'s reward now? Their card goes back to 0.`)) return;
+    if (!window.confirm(`Use ${current.name}'s reward (${current.rewardText}) on this ride?`)) return;
     const { status, data } = await QR.api('/api/staff?a=redeem', { method: 'POST', body: { code: current.code } });
     if (status === 401) return boot();
     if (!data.ok) return QR.show($('result'), data.error, 'error');
     showCard(data.card);
-    report(data, 'Reward used. New card started.');
+    report(data, 'Reward used. Now stamp what they paid for this ride.');
   });
 
   $('next').addEventListener('click', () => {

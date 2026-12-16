@@ -3,7 +3,7 @@
 import { getConfig, appleEnabled, googleEnabled } from '../lib/config.js';
 import { rpc } from '../lib/db.js';
 import { handler, query, sendJson, HttpError, requireMethod } from '../lib/http.js';
-import { progressLine } from '../lib/content.js';
+import { progressLine, earnLine } from '../lib/content.js';
 import { ensureObject, saveUrl } from '../lib/google.js';
 
 export default handler(async (req, res) => {
@@ -35,6 +35,8 @@ export default handler(async (req, res) => {
       progress: progressLine(card, cfg),
       rewardText: cfg.rewardText,
       rewardsRedeemed: card.rewards_redeemed,
+      rewardsAvailable: card.rewards_available,
+      earn: earnLine(cfg),
     },
     appleUrl: appleEnabled(cfg) && card.status === 'active'
       ? `/api/apple-pass?c=${card.code}&t=${encodeURIComponent(t)}`

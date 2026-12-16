@@ -38,6 +38,7 @@ window.QR = {
   // Renders the stamp circles.
   dots(container, stamps, goal) {
     container.replaceChildren();
+    container.style.gridTemplateColumns = `repeat(${Math.ceil(goal / 2)}, 1fr)`;
     for (let i = 0; i < goal; i += 1) {
       const on = i < stamps;
       const last = i === goal - 1;

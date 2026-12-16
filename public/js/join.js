@@ -2,27 +2,29 @@
   const form = document.getElementById('join');
   const error = document.getElementById('error');
   const submit = document.getElementById('submit');
+  const $ = (id) => document.getElementById(id);
 
   const { data } = await QR.api('/api/join');
   if (data.ok) {
     const p = data.program;
     const min = QR.money(p.minAmount);
-    document.getElementById('title').textContent = p.programName;
-    document.getElementById('lead').textContent =
-      `${p.goal} rides. 1 reward. Your free stamp card lives in Apple Wallet or Google Wallet, so you never lose it.`;
-    document.getElementById('step-earn').textContent = p.stampRule === 'per_amount'
-      ? `Show it to your driver. You get 1 stamp for every ${min} you spend on a ride.`
-      : `Show it to your driver on every ride of ${min} or more. That's 1 stamp.`;
-    document.getElementById('step-reward').textContent = `Fill all ${p.goal} circles and unlock your reward: ${p.rewardText}.`;
-    document.getElementById('term-earn').textContent =
-      `Only rides of ${min} or more earn stamps. Stamps are added by Quick Runs Cayman staff only.`;
-    document.getElementById('wa').href = p.whatsapp;
+    $('title').textContent = p.programName;
+    $('lead').textContent =
+      `${p.goal} stamps = ${p.rewardText}. Your free stamp card lives in Apple Wallet or Google Wallet, so you never lose it.`;
+    $('step-earn').textContent = p.stampRule === 'per_ride'
+      ? `Show it to your driver on every ride of ${min} or more. That's 1 stamp.`
+      : `Show it to your driver on every ride. You get 1 stamp for every ${min} you spend (a ${QR.money(p.minAmount * 3)} ride = 3 stamps).`;
+    $('step-reward').textContent =
+      `Fill all ${p.goal} circles and get ${p.rewardText}. Your card then starts again, and any extra stamps carry over.`;
+    $('term-earn').textContent =
+      `Stamps are for Quick Runs rides only. Errands, deliveries and other services don't earn stamps. Rides under ${min} don't earn a stamp.`;
+    $('wa').href = p.whatsapp;
   }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     QR.show(error, '');
-    if (!document.getElementById('consent').checked) {
+    if (!$('consent').checked) {
       QR.show(error, 'Please tick the box to accept the program terms.');
       return;
     }

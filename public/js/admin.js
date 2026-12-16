@@ -26,7 +26,7 @@
     $('who').hidden = false;
     if (me.role !== 'admin') return view('not-admin');
     view('dash');
-    $('a-stamps').max = goal;
+    $('a-stamps').max = goal - 1;
     loadStats();
     loadCards();
     loadStaff();
@@ -53,6 +53,7 @@
     $('s-stamps').textContent = data.stats.stamps_30d;
     $('s-rewards').textContent = data.stats.rewards_30d;
     $('s-ready').textContent = data.stats.rewards_ready;
+    $('s-earned').textContent = data.stats.rewards_earned_30d;
   }
 
   async function loadCards() {
@@ -62,7 +63,8 @@
     const body = $('cards');
     body.replaceChildren();
     for (const c of data.cards) {
-      const stamps = el('span', { class: `pill${c.stamps >= data.goal ? ' gold' : ''}`, text: `${c.stamps}/${data.goal}` });
+      const stamps = el('span', {}, el('span', { class: 'pill', text: `${c.stamps}/${data.goal}` }),
+        c.rewards_available > 0 ? el('span', { class: 'pill gold', text: ` ${c.rewards_available} reward${c.rewards_available > 1 ? 's' : ''}` }) : null);
       const row = el('tr', { class: 'click', onclick: () => openCard(c.code) },
         el('td', {}, el('b', { text: c.name }), c.status !== 'active' ? el('span', { class: 'pill red', text: ' cancelled' }) : null),
         el('td', { class: 'hide-sm', text: c.phone_display }),
@@ -93,17 +95,26 @@
     $('d-joined').textContent = QR.date(c.created_at);
     $('d-stamps').textContent = `${c.stamps}/${c.goal} stamps`;
     $('d-ready').hidden = !c.rewardReady;
+    $('d-ready').textContent = `${c.rewardsAvailable} reward${c.rewardsAvailable === 1 ? '' : 's'} ready`;
     $('d-void').hidden = c.status === 'active';
     $('d-redeemed').textContent = `${c.rewardsRedeemed} reward${c.rewardsRedeemed === 1 ? '' : 's'} used`;
     $('d-wa').href = c.whatsappLink;
     $('d-toggle').textContent = c.status === 'active' ? 'Cancel card' : 'Reactivate card';
     $('a-stamps').value = c.stamps;
+    $('a-rewards').value = c.rewardsAvailable;
     $('a-note').value = '';
 
     const body = $('history');
     body.replaceChildren();
     for (const h of data.history) {
-      const what = `${KIND[h.kind] || h.kind}${h.stamps_delta ? ` (${h.stamps_delta > 0 ? '+' : ''}${h.stamps_delta})` : ''} → ${h.stamps_after}${h.note ? ` · ${h.note}` : ''}`;
+      const sign = (n) => (n > 0 ? `+${n}` : `${n}`);
+      const parts = [KIND[h.kind] || h.kind];
+      if (h.stamps_delta) parts.push(`${sign(h.stamps_delta)} stamps`);
+      parts.push(`→ ${h.stamps_after}/${goal}`);
+      if (h.kind === 'stamp' && h.rewards_delta > 0) parts.push(`· card complete, ${h.rewards_delta} reward${h.rewards_delta > 1 ? 's' : ''} earned`);
+      if (h.kind === 'adjust' && h.rewards_delta) parts.push(`· rewards ${sign(h.rewards_delta)}`);
+      if (h.note) parts.push(`· ${h.note}`);
+      const what = parts.join(' ');
       body.append(el('tr', {},
         el('td', { class: 'muted', text: QR.date(h.created_at) }),
         el('td', { text: what }),
@@ -148,7 +159,8 @@
   $('adjust').addEventListener('submit', async (e) => {
     e.preventDefault();
     const { data } = await QR.api('/api/admin?a=adjust', {
-      method: 'POST', body: { code: selected.code, stamps: $('a-stamps').value, note: $('a-note').value },
+      method: 'POST',
+      body: { code: selected.code, stamps: $('a-stamps').value, rewards: $('a-rewards').value, note: $('a-note').value },
     });
     if (result(data, 'Stamps updated.')) {
       await openCard(selected.code);

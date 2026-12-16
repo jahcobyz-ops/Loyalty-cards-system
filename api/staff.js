@@ -15,8 +15,7 @@ const MESSAGES = {
   not_found: 'No card with that code.',
   void: 'This card has been cancelled.',
   below_minimum: 'This ride is under the minimum, so it does not earn a stamp.',
-  reward_ready: 'This card is full. Use the reward first, then stamp the new card.',
-  not_enough_stamps: 'This card does not have enough stamps for a reward yet.',
+  no_reward: 'This card has no reward to use yet.',
   recent_stamp: 'This card got a stamp in the last 10 minutes.',
 };
 
@@ -80,13 +79,15 @@ export default handler(async (req, res) => {
       });
     }
     const warnings = await refreshWallets(r.card);
-    return sendJson(res, 200, { ok: true, added: r.added, card: cardSummary(r.card, cfg), warnings });
+    return sendJson(res, 200, {
+      ok: true, added: r.added, rewardsEarned: r.rewards_earned, card: cardSummary(r.card, cfg), warnings,
+    });
   }
 
   if (action === 'redeem' && req.method === 'POST') {
     const body = await readJson(req);
     const r = await rpc('redeem_reward', {
-      p_code: cleanCode(body.code), p_staff: staff.id, p_goal: cfg.goal,
+      p_code: cleanCode(body.code), p_staff: staff.id,
       p_note: body.note ? String(body.note).slice(0, 200) : null,
     });
     if (!r.ok) return sendJson(res, 400, { ok: false, error: MESSAGES[r.error] || r.error, code: r.error });

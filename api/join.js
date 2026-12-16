@@ -5,6 +5,7 @@ import { getConfig } from '../lib/config.js';
 import { rpc } from '../lib/db.js';
 import { handler, readJson, sendJson, HttpError, requireMethod } from '../lib/http.js';
 import { normalizePhone } from '../lib/phone.js';
+import { earnLine } from '../lib/content.js';
 
 export function programInfo(cfg = getConfig()) {
   return {
@@ -13,6 +14,7 @@ export function programInfo(cfg = getConfig()) {
     minAmount: cfg.minAmount,
     stampRule: cfg.stampRule,
     rewardText: cfg.rewardText,
+    earnLine: earnLine(cfg),
     phoneDisplay: cfg.phoneDisplay,
     whatsapp: cfg.whatsapp,
   };

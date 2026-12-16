@@ -14,9 +14,14 @@ This is a separate project from the website. The website only needs a link to it
 | Admin | Sees all cards, history, resends cards on WhatsApp, fixes mistakes, manages staff | `/admin` |
 
 **Rules (change them in Vercel settings, see the end of this guide):**
-- 1 stamp per ride of **CI$12 or more** (`STAMP_RULE=per_ride`). Or 1 stamp per CI$12 spent (`per_amount`).
-- **10 stamps** = reward. The driver taps **Reward used** and the card starts again at 0.
-- Rides under CI$12 are rejected automatically.
+- **1 stamp for every CI$12 spent** on a ride. A CI$36 ride = 3 stamps. Rides under CI$12 earn nothing.
+  Each ride is counted on its own (two CI$18 rides = 2 stamps, not 3).
+- **Rides only.** Errands, deliveries and admin services don't earn stamps.
+- **8 stamps = CI$6 off the next ride.** When the card reaches 8 it resets to 0 and the reward is saved on the card.
+- **Extra stamps carry over.** 7 stamps + a CI$36 ride (3 stamps) = reward saved, new card starts at 2.
+  A very large fare can earn more than one reward at once.
+- A saved reward never blocks stamping. The driver takes CI$6 off the fare, taps **Use reward on this ride**,
+  then stamps what the client actually paid.
 - A second stamp on the same card within 10 minutes asks the driver to confirm (prevents double taps).
 - When a stamp is added, the client's card updates by itself. On iPhone, a message appears on the lock screen
   (e.g. "Stamp added: 7 / 10. 3 more stamps to your reward."). On Android, the card updates; Google decides
@@ -52,6 +57,7 @@ Do the steps in order. Never put any key or password in this repository: they go
 2. Add the environment variables from `.env.example` (Settings → Environment Variables).
    For now you need: `BASE_URL`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `REWARD_TEXT`.
    - `BASE_URL`: start with the free address Vercel gives you (e.g. `https://quick-runs-loyalty.vercel.app`).
+   - `REWARD_TEXT`: `CI$6 off your next ride` (this is also the default).
    - `SESSION_SECRET`: any long random text. You can generate one with `openssl rand -hex 32`.
 3. Deploy. Open `/admin` and log in with the PIN from step 1.
    The sign-up and stamping already work at this point. The card page says wallet cards are "being set up" until you finish steps 3 and 4.
@@ -101,7 +107,6 @@ The Pass Type ID certificate expires after about a year. Apple emails you before
 
 ### 5. Before launch
 
-- Set `REWARD_TEXT` to the exact reward (e.g. `CI$12 off your next ride`). It appears on every card.
 - Replace the "Add to Apple Wallet" / "Add to Google Wallet" buttons on `public/card.html` with the **official badges**
   (Apple's "Add to Apple Wallet" guidelines on developer.apple.com/wallet, and Google's Google Wallet brand guidelines). Both companies ask for their official artwork.
 - For sharper cards, run `python3 scripts/make_images.py path/to/original-logo.png` with the original high-resolution logo
@@ -115,12 +120,14 @@ The Pass Type ID certificate expires after about a year. Apple emails you before
 ## Day to day
 
 **Drivers:** open `/staff` on your phone (Share → Add to Home Screen makes it an icon), log in with your PIN once.
-Tap **Scan card QR code**, point at the client's card, type the fare, tap **Add stamp**.
+Tap **Scan card QR code**, point at the client's card, type what they paid, tap **Add stamp**.
+The page shows how many stamps the amount earns before you save it.
 If the camera doesn't work, type the 8-letter card number shown under the QR code.
-When a card is full, the page shows **Reward ready**: apply the discount, then tap **Reward used. Start new card**.
+If the client has a saved reward, the page shows **Reward ready**: take CI$6 off the fare, tap
+**Use reward on this ride**, then stamp what they paid.
 
 **Admin:** `/admin` shows every card. Click one to see its history, **Send card on WhatsApp** if a client lost it,
-**Fix stamps** (a reason is required and saved), or **Cancel card**. Add drivers under **Add staff**. Each person gets
+**Fix stamps** (set the stamps on the card and the rewards ready; a reason is required and saved), or **Cancel card**. Add drivers under **Add staff**. Each person gets
 their own PIN, so the history shows who stamped what. Deactivating someone logs them out immediately.
 
 ## Changing the rules
@@ -129,10 +136,10 @@ In Vercel → Settings → Environment Variables, then redeploy:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LOYALTY_MIN_AMOUNT` | `12` | CI$ a ride must reach to earn a stamp |
-| `STAMP_RULE` | `per_ride` | `per_ride` = 1 stamp per ride; `per_amount` = 1 stamp per CI$12 spent |
-| `LOYALTY_GOAL` | `10` | stamps for a reward. If you change it, re-run `scripts/make_images.py` with the new number |
-| `REWARD_TEXT` | `Discount on your next booking` | shown on the card |
+| `LOYALTY_MIN_AMOUNT` | `12` | CI$ per stamp |
+| `STAMP_RULE` | `per_amount` | `per_amount` = 1 stamp per CI$12 spent; `per_ride` = 1 stamp per ride of CI$12+ |
+| `LOYALTY_GOAL` | `8` | stamps for a reward. If you change it, re-run `scripts/make_images.py` with the new number |
+| `REWARD_TEXT` | `CI$6 off your next ride` | shown on the card |
 
 Cards already in clients' wallets pick up the new wording the next time they're stamped.
 

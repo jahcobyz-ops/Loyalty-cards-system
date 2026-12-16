@@ -58,13 +58,14 @@
       <div class="msg warn" id="f-void" hidden>This card has been cancelled. Don't stamp it.</div>
 
       <div class="big-ready" id="f-ready" hidden>
-        Reward ready: <span id="f-reward"></span>. Apply it to this ride, then tap the button.
-        <button class="block" id="redeem" type="button">Reward used. Start new card</button>
+        <span id="f-ready-text"></span>
+        <button class="block" id="redeem" type="button">Use reward on this ride</button>
       </div>
 
       <form class="panel mt" id="stamp-form">
         <label for="amount">Ride amount (CI$)</label>
         <input id="amount" class="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+        <p class="earns" id="earns" hidden></p>
         <p class="muted small" id="rule"></p>
         <label for="note">Note <span class="muted">(optional)</span></label>
         <input id="note" maxlength="200" placeholder="e.g. Airport drop-off">
