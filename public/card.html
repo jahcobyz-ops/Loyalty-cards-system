@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Your card | Quick Runs Rewards</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a href="https://www.quickruns.ky"><img src="/brand/logo.png" alt="Quick Runs Cayman"></a>
+  </header>
+
+  <main>
+    <div id="loading" class="muted">Loading your card…</div>
+
+    <div id="notfound" hidden>
+      <h1>Card not found</h1>
+      <p class="lead">This link doesn't match a card. Check you copied the whole link, or <a class="wa" href="https://api.whatsapp.com/send?phone=13453274460">WhatsApp us</a> and we'll send it again.</p>
+    </div>
+
+    <div id="content" hidden>
+      <h1 id="hello">Your card is ready</h1>
+      <p class="lead">Add it to your wallet now. Then show it to your driver on every ride.</p>
+
+      <div class="card">
+        <div class="row">
+          <img class="logo" src="/brand/logo.png" alt="Quick Runs Cayman">
+          <div class="count"><small>STAMPS</small><b id="count"></b></div>
+        </div>
+        <div class="dots" id="dots"></div>
+        <div class="progress" id="progress"></div>
+        <div class="name">MEMBER <b id="name"></b></div>
+      </div>
+
+      <div class="msg warn" id="inactive" hidden>This card is no longer active. WhatsApp us if you think this is a mistake.</div>
+
+      <div class="wallet-buttons" id="buttons">
+        <a class="btn dark" id="apple" hidden>Add to Apple Wallet</a>
+        <a class="btn dark" id="google" hidden target="_blank" rel="noopener">Add to Google Wallet</a>
+      </div>
+      <div class="msg warn" id="nowallet" hidden>Wallet cards are being set up. Save this page for now. Your stamps are already recorded on your card number.</div>
+
+      <div class="panel mt">
+        <b>Reward:</b> <span id="reward"></span><br>
+        <span class="muted small">Card number: <b id="code"></b></span>
+      </div>
+
+      <p class="muted small">Keep this link private. It's your card. Lost your phone? <a class="wa" href="https://api.whatsapp.com/send?phone=13453274460">WhatsApp us</a> and we'll send the card again.</p>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/card.js"></script>
+</body>
+</html>

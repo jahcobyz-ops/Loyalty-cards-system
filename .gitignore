@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.local
+.vercel/
+*.p12
+*.pem
+*.key
+*.cer
+service-account*.json

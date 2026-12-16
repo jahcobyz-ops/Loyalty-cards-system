@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Stamp a card | Quick Runs staff</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/brand/icon-192.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <img src="/brand/logo.png" alt="Quick Runs Cayman">
+    <div class="who" id="who" hidden><span id="staff-name"></span><button id="logout" type="button">Log out</button></div>
+  </header>
+
+  <main>
+    <!-- Login -->
+    <form class="panel" id="login" hidden>
+      <h1>Staff login</h1>
+      <label for="pin">Your PIN</label>
+      <input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" required>
+      <button class="block" type="submit">Log in</button>
+      <div class="msg error" id="login-error" hidden></div>
+    </form>
+
+    <!-- Scan -->
+    <section id="scan" hidden>
+      <h1>Stamp a card</h1>
+      <div class="scanner" id="scanner" hidden>
+        <video id="video" playsinline muted></video>
+        <div class="frame"></div>
+      </div>
+      <button class="block" id="start-scan" type="button">Scan card QR code</button>
+      <button class="block secondary" id="stop-scan" type="button" hidden>Stop camera</button>
+      <div class="msg error" id="scan-error" hidden></div>
+      <p class="or">or type the card number</p>
+      <form class="inline" id="manual">
+        <input id="code" class="code-input" placeholder="e.g. 2R6WCPEV" autocomplete="off" autocapitalize="characters" maxlength="12">
+        <button type="submit">Find</button>
+      </form>
+    </section>
+
+    <!-- Card found -->
+    <section id="found" hidden>
+      <div class="card">
+        <div class="row">
+          <img class="logo" src="/brand/logo.png" alt="">
+          <div class="count"><small>STAMPS</small><b id="f-count"></b></div>
+        </div>
+        <div class="dots" id="f-dots"></div>
+        <div class="progress" id="f-progress"></div>
+        <div class="name">MEMBER <b id="f-name"></b></div>
+      </div>
+
+      <div class="msg warn" id="f-void" hidden>This card has been cancelled. Don't stamp it.</div>
+
+      <div class="big-ready" id="f-ready" hidden>
+        Reward ready: <span id="f-reward"></span>. Apply it to this ride, then tap the button.
+        <button class="block" id="redeem" type="button">Reward used. Start new card</button>
+      </div>
+
+      <form class="panel mt" id="stamp-form">
+        <label for="amount">Ride amount (CI$)</label>
+        <input id="amount" class="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+        <p class="muted small" id="rule"></p>
+        <label for="note">Note <span class="muted">(optional)</span></label>
+        <input id="note" maxlength="200" placeholder="e.g. Airport drop-off">
+        <button class="block" id="stamp-btn" type="submit">Add stamp</button>
+      </form>
+
+      <div class="msg" id="result" hidden></div>
+      <button class="block secondary" id="next" type="button">Next card</button>
+    </section>
+  </main>
+
+  <script src="/vendor/jsQR.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/staff.js"></script>
+</body>
+</html>

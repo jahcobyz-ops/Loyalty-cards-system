@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin | Quick Runs Rewards</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <img src="/brand/logo.png" alt="Quick Runs Cayman">
+    <div class="who" id="who" hidden><a class="btn secondary small" href="/staff">Stamp a card</a><span id="staff-name"></span><button id="logout" type="button">Log out</button></div>
+  </header>
+
+  <main class="wide">
+    <form class="panel" id="login" hidden>
+      <h1>Admin login</h1>
+      <label for="pin">Admin PIN</label>
+      <input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="10" required>
+      <button class="block" type="submit">Log in</button>
+      <div class="msg error" id="login-error" hidden></div>
+    </form>
+
+    <div class="msg error" id="not-admin" hidden>This page is for admins only. <a href="/staff">Go to the stamp page</a>.</div>
+
+    <section id="dash" hidden>
+      <div class="stats">
+        <div class="stat"><b id="s-cards">–</b><span>Active cards</span></div>
+        <div class="stat"><b id="s-stamps">–</b><span>Stamps, last 30 days</span></div>
+        <div class="stat"><b id="s-rewards">–</b><span>Rewards used, last 30 days</span></div>
+        <div class="stat"><b id="s-ready">–</b><span>Rewards waiting</span></div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <form class="inline" id="search">
+            <input id="q" placeholder="Search name, phone or card number" autocomplete="off">
+            <button type="submit">Search</button>
+          </form>
+          <table class="mt">
+            <thead><tr><th>Name</th><th class="hide-sm">Phone</th><th>Stamps</th><th class="hide-sm">Last activity</th></tr></thead>
+            <tbody id="cards"></tbody>
+          </table>
+          <p class="muted small" id="cards-empty" hidden>No cards found.</p>
+        </div>
+
+        <div>
+          <div class="panel" id="detail-empty"><p class="muted">Pick a card on the left to see its history, resend it or fix stamps.</p></div>
+
+          <div class="panel" id="detail" hidden>
+            <h2 id="d-name"></h2>
+            <p class="muted"><span id="d-phone"></span> · <span id="d-email"></span><br>Card <b id="d-code"></b> · joined <span id="d-joined"></span></p>
+            <p><span class="pill" id="d-stamps"></span> <span class="pill gold" id="d-ready" hidden>Reward ready</span> <span class="pill red" id="d-void" hidden>Cancelled</span> <span class="muted small" id="d-redeemed"></span></p>
+
+            <div class="actions">
+              <a class="btn" id="d-wa" target="_blank" rel="noopener">Send card on WhatsApp</a>
+              <button class="secondary" id="d-copy" type="button">Copy card link</button>
+              <button class="secondary" id="d-toggle" type="button"></button>
+            </div>
+            <div class="msg" id="d-msg" hidden></div>
+
+            <h2>Fix stamps</h2>
+            <form class="inline" id="adjust">
+              <input id="a-stamps" type="number" min="0" inputmode="numeric" placeholder="Stamps">
+              <input id="a-note" placeholder="Reason (required)" maxlength="200">
+              <button type="submit">Save</button>
+            </form>
+
+            <h2>History</h2>
+            <table>
+              <thead><tr><th>When</th><th>What</th><th>Amount</th><th class="hide-sm">By</th></tr></thead>
+              <tbody id="history"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel mt">
+        <h2>Staff logins</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+          <tbody id="staff"></tbody>
+        </table>
+        <h2>Add staff</h2>
+        <form class="inline" id="add-staff">
+          <input id="n-name" placeholder="Name" maxlength="60">
+          <input id="n-pin" placeholder="PIN (6–10 digits)" inputmode="numeric" maxlength="10">
+          <select id="n-role"><option value="driver">Driver</option><option value="admin">Admin</option></select>
+          <button type="submit">Add</button>
+        </form>
+        <div class="msg" id="staff-msg" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

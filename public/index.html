@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quick Runs Rewards | Quick Runs Cayman</title>
+  <meta name="description" content="Get your free Quick Runs Cayman stamp card for Apple Wallet or Google Wallet. Collect stamps on every ride and unlock a reward.">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a href="https://www.quickruns.ky"><img src="/brand/logo.png" alt="Quick Runs Cayman"></a>
+  </header>
+
+  <main>
+    <h1 id="title">Quick Runs Rewards</h1>
+    <p class="lead" id="lead">Your free stamp card. It lives in Apple Wallet or Google Wallet, so you never lose it.</p>
+
+    <div class="panel">
+      <ol class="steps">
+        <li>Join below. It takes 20 seconds.</li>
+        <li>Add your card to Apple Wallet or Google Wallet.</li>
+        <li id="step-earn">Show it to your driver on every qualifying ride.</li>
+        <li id="step-reward">Fill the card and unlock your reward.</li>
+      </ol>
+    </div>
+
+    <form class="panel" id="join" novalidate>
+      <label for="name">Your name</label>
+      <input id="name" name="name" autocomplete="name" maxlength="60" required>
+
+      <label for="phone">Phone number (WhatsApp)</label>
+      <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="345 555 1234" required>
+
+      <label for="email">Email <span class="muted">(optional)</span></label>
+      <input id="email" name="email" type="email" autocomplete="email">
+
+      <div class="hp" aria-hidden="true">
+        <label for="website">Leave this empty</label>
+        <input id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="consent">
+        <span>I agree to the <a href="#terms">program terms</a> and to Quick Runs Cayman keeping my name and phone number to run my card. See our <a href="https://www.quickruns.ky/privacy">privacy policy</a>.</span>
+      </label>
+
+      <button class="block" type="submit" id="submit">Get my card</button>
+      <div class="msg error" id="error" role="alert" hidden></div>
+    </form>
+
+    <p class="muted">Already joined and lost your card? <a id="wa" href="https://api.whatsapp.com/send?phone=13453274460">WhatsApp us</a> and we'll send it again.</p>
+
+    <h2 id="terms">Program terms</h2>
+    <ul class="muted" id="terms-list">
+      <li>One card per person, linked to your phone number.</li>
+      <li id="term-earn">Stamps are added by Quick Runs Cayman staff only, after a qualifying ride.</li>
+      <li>Stamps and rewards have no cash value and cannot be transferred or exchanged for cash.</li>
+      <li>Quick Runs Cayman may change or end this program at any time.</li>
+    </ul>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/join.js"></script>
+</body>
+</html>
