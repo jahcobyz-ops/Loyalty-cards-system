@@ -182,3 +182,18 @@ test('setup check: Apple certificate, key and WWDR are matched to each other', (
   assert.equal(wrong.APPLE_TEAM_ID.status, 'bad');
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('setup check: points out settings saved under the wrong name', async () => {
+  const { misspelledSettings } = await import('../lib/setup-check.js');
+  const found = misspelledSettings({
+    GOOGLE_ISSUER: '1', google_issuer_id: '1', GOOGLE_ISUER_ID: '1', 'Google Issuer ID': '1',
+    GOOGLE_ISSUER_ID: '1', VERCEL_URL: 'x', PATH: '/bin', HOME: '/root', GOOGLE_SOMETHING_ELSE_ENTIRELY: 'x',
+  });
+  const by = Object.fromEntries(found.map((i) => [i.item, i.detail]));
+  for (const n of ['GOOGLE_ISSUER', 'google_issuer_id', 'GOOGLE_ISUER_ID', 'Google Issuer ID']) {
+    assert.match(by[n], /Rename it to exactly GOOGLE_ISSUER_ID/, n);
+  }
+  assert.match(by.GOOGLE_SOMETHING_ELSE_ENTIRELY, /does not use it/);
+  for (const n of ['GOOGLE_ISSUER_ID', 'VERCEL_URL', 'PATH', 'HOME']) assert.equal(by[n], undefined, n);
+  assert.ok(!JSON.stringify(found).includes('"1"'), 'values never shown');
+});
