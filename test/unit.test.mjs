@@ -81,3 +81,104 @@ test('Google object', () => {
   assert.equal(o.secondaryLoyaltyPoints.balance.int, 2);
   assert.match(o.heroImage.sourceUri.uri, /\/strips\/google-3\.png$/);
 });
+
+// ---------------------------------------------------------------- wallet setup check
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { readServiceAccount } from '../lib/config.js';
+import { setupStatus } from '../lib/setup-check.js';
+
+const WALLET_KEYS = ['BASE_URL', 'SESSION_SECRET', 'GOOGLE_ISSUER_ID', 'GOOGLE_SERVICE_ACCOUNT_JSON',
+  'APPLE_PASS_TYPE_ID', 'APPLE_TEAM_ID', 'APPLE_PASS_CERT', 'APPLE_PASS_KEY', 'APPLE_WWDR_CERT', 'APPLE_PASS_KEY_PASSPHRASE'];
+
+function statusWith(vars) {
+  const saved = Object.fromEntries(WALLET_KEYS.map((k) => [k, process.env[k]]));
+  for (const k of WALLET_KEYS) delete process.env[k];
+  Object.assign(process.env, vars);
+  try {
+    return setupStatus(process.env, getConfig());
+  } finally {
+    for (const k of WALLET_KEYS) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+}
+const byItem = (items) => Object.fromEntries(items.map((i) => [i.item, i]));
+
+const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+const sa = {
+  type: 'service_account', client_email: 'wallet-issuer@demo.iam.gserviceaccount.com',
+  private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+};
+
+test('service account key is read from the usual ways it gets pasted', () => {
+  const json = JSON.stringify(sa, null, 2);
+  for (const raw of [json, `"${json}"`, `'${json}'`, JSON.stringify(json), Buffer.from(json).toString('base64'), `\n  ${json}\n`]) {
+    const r = readServiceAccount(raw);
+    assert.equal(r.problem, null, raw.slice(0, 12));
+    assert.equal(r.account.client_email, sa.client_email);
+    assert.doesNotThrow(() => crypto.createPrivateKey(r.account.private_key));
+  }
+  assert.equal(readServiceAccount('').problem, 'missing');
+  assert.equal(readServiceAccount('GOOGLE_SERVICE_ACCOUNT_JSON').problem, 'not_json');
+  assert.equal(readServiceAccount(json.slice(0, 200)).problem, 'not_json');
+  assert.equal(readServiceAccount('{"type":"service_account"}').problem, 'not_service_account');
+});
+
+test('setup check: nothing set means wallets off, with a reason for each item', () => {
+  const s = statusWith({});
+  assert.equal(s.google.enabled, false);
+  assert.equal(s.apple.enabled, false);
+  for (const i of [...s.general, ...s.google.items, ...s.apple.items]) {
+    assert.equal(i.status, 'bad', i.item);
+    assert.ok(i.detail.length > 5);
+  }
+});
+
+test('setup check: Google settings, good and broken, never leak the key', () => {
+  const base = { BASE_URL: 'https://loyalty.example.com', SESSION_SECRET: 'x'.repeat(64), GOOGLE_ISSUER_ID: '3388000000012345678' };
+  const good = statusWith({ ...base, GOOGLE_SERVICE_ACCOUNT_JSON: JSON.stringify(sa) });
+  assert.equal(good.google.enabled, true);
+  assert.ok(good.google.items.every((i) => i.status === 'ok'));
+  assert.match(byItem(good.google.items).GOOGLE_SERVICE_ACCOUNT_JSON.detail, /wallet-issuer@demo/);
+
+  const broken = statusWith({ ...base, GOOGLE_ISSUER_ID: ' 3388 0000 ', GOOGLE_SERVICE_ACCOUNT_JSON: JSON.stringify(sa).slice(0, 300) });
+  assert.equal(broken.google.enabled, false);
+  const b = byItem(broken.google.items);
+  assert.equal(b.GOOGLE_ISSUER_ID.status, 'bad');
+  assert.equal(b.GOOGLE_SERVICE_ACCOUNT_JSON.status, 'bad');
+  assert.match(b.GOOGLE_SERVICE_ACCOUNT_JSON.detail, /starts with "\{"/);
+  const all = JSON.stringify([good, broken]);
+  assert.ok(!all.includes('PRIVATE KEY') && !all.includes('x'.repeat(40)), 'no secrets in the output');
+});
+
+test('setup check: Apple certificate, key and WWDR are matched to each other', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qr-certs-'));
+  const run = (args) => execFileSync('openssl', args, { cwd: dir, stdio: 'ignore' });
+  const pass = 'pass.ky.quickruns.loyalty';
+  run(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'wwdr.key', '-out', 'wwdr.pem', '-days', '2', '-subj', '/CN=Test WWDR G4']);
+  run(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'other.key', '-out', 'other.pem', '-days', '2', '-subj', '/CN=Other CA']);
+  run(['req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'signer.key', '-out', 'signer.csr', '-subj', `/UID=${pass}/CN=Pass Type ID: ${pass}`]);
+  run(['x509', '-req', '-in', 'signer.csr', '-CA', 'wwdr.pem', '-CAkey', 'wwdr.key', '-CAcreateserial', '-out', 'signer.pem', '-days', '2']);
+  const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+  const apple = {
+    BASE_URL: 'https://loyalty.example.com', APPLE_PASS_TYPE_ID: pass, APPLE_TEAM_ID: 'ABCDE12345',
+    APPLE_PASS_CERT: Buffer.from(read('signer.pem')).toString('base64'), APPLE_PASS_KEY: read('signer.key'), APPLE_WWDR_CERT: read('wwdr.pem'),
+  };
+  const good = statusWith(apple);
+  assert.equal(good.apple.enabled, true);
+  assert.deepEqual(good.apple.items.map((i) => i.status), ['ok', 'ok', 'ok', 'ok', 'ok']);
+
+  const wrong = byItem(statusWith({ ...apple, APPLE_PASS_KEY: read('other.key'), APPLE_WWDR_CERT: read('other.pem'), APPLE_TEAM_ID: 'abc' }).apple.items);
+  assert.equal(wrong.APPLE_PASS_KEY.status, 'bad');
+  assert.match(wrong.APPLE_PASS_KEY.detail, /does not belong/);
+  assert.equal(wrong.APPLE_WWDR_CERT.status, 'bad');
+  assert.match(wrong.APPLE_WWDR_CERT.detail, /G4/);
+  assert.equal(wrong.APPLE_TEAM_ID.status, 'bad');
+  fs.rmSync(dir, { recursive: true, force: true });
+});

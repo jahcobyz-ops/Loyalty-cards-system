@@ -30,6 +30,7 @@
     loadStats();
     loadCards();
     loadStaff();
+    loadSetup();
   }
 
   $('login').addEventListener('submit', async (e) => {
@@ -204,6 +205,41 @@
     $('n-name').value = '';
     $('n-pin').value = '';
     loadStaff();
+  });
+
+  const MARK = { ok: '✓', bad: '✗', warn: '!' };
+
+  function setupGroup(title, items, enabled) {
+    const head = el('h3', { text: enabled === undefined ? title : `${title}: ${enabled ? 'ON' : 'OFF'}` });
+    const list = el('ul', { class: 'checklist' });
+    for (const it of items) {
+      list.append(el('li', { class: it.status },
+        el('span', { class: 'mark', text: MARK[it.status] || '' }),
+        el('span', {}, el('b', { text: it.item }), ' ', el('span', { class: 'muted', text: it.detail }))));
+    }
+    return [head, list];
+  }
+
+  async function loadSetup() {
+    const { data } = await QR.api('/api/admin?a=setup');
+    if (!data.ok) return QR.show($('setup-msg'), data.error, 'error');
+    const s = data.setup;
+    $('setup-list').replaceChildren(
+      ...setupGroup('Basics', s.general),
+      ...setupGroup('Google Wallet', s.google.items, s.google.enabled),
+      ...setupGroup('Apple Wallet', s.apple.items, s.apple.enabled));
+  }
+
+  $('setup-refresh').addEventListener('click', () => {
+    $('setup-msg').hidden = true;
+    loadSetup();
+  });
+
+  $('setup-google').addEventListener('click', async () => {
+    QR.show($('setup-msg'), 'Testing…', 'warn');
+    const { data } = await QR.api('/api/admin?a=setup-test', { method: 'POST' });
+    if (!data.ok) return QR.show($('setup-msg'), data.error, 'error');
+    QR.show($('setup-msg'), data.google.detail, data.google.ok ? 'ok' : 'error');
   });
 
   boot();

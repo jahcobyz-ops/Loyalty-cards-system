@@ -325,6 +325,17 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   assert.equal(r.data.stats.rewards_30d, 1);
   assert.equal(r.data.stats.rewards_ready, 3);
 
+  // Wallet setup check: everything configured, no secrets in the answer.
+  r = await driver('/api/admin?a=setup');
+  assert.equal(r.status, 403, 'drivers cannot see the setup check');
+  r = await admin('/api/admin?a=setup');
+  assert.equal(r.data.setup.google.enabled, true);
+  assert.equal(r.data.setup.apple.enabled, true);
+  for (const i of [...r.data.setup.google.items, ...r.data.setup.apple.items]) assert.equal(i.status, 'ok', i.item);
+  assert.ok(!JSON.stringify(r.data).includes('PRIVATE KEY'));
+  r = await admin('/api/admin?a=setup-test', { method: 'POST' });
+  assert.equal(r.data.google.ok, true, r.data.google.detail);
+
   r = await admin('/api/admin?a=adjust', { method: 'POST', body: { code, stamps: 3, rewards: 0, note: '' } });
   assert.equal(r.status, 400, 'reason required');
   r = await admin('/api/admin?a=adjust', { method: 'POST', body: { code, stamps: 8, rewards: 0, note: 'Test' } });

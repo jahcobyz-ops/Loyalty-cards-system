@@ -173,3 +173,12 @@ tbody tr.click:hover { background: #faf7f2; }
 .panel > h2:first-child { margin-top: 0; }
 .top .btn { padding: 8px 12px; font-size: 14px; }
 @media (max-width: 560px) { .inline { flex-wrap: wrap; } .inline input { min-width: 140px; } }
+
+/* Wallet setup check */
+.checklist { list-style: none; padding: 0; margin: 6px 0 14px; }
+.checklist li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--grey); font-size: 14px; line-height: 1.4; word-break: break-word; }
+.checklist .mark { flex: 0 0 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.checklist li.ok .mark { background: #e8f5ec; color: var(--ok); }
+.checklist li.bad .mark { background: #fdecec; color: #8f1419; }
+.checklist li.warn .mark { background: #fff5e0; color: #7a5200; }
+#setup h3 { margin: 14px 0 4px; font-size: 15px; }

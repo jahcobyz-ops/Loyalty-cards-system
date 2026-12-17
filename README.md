@@ -105,6 +105,10 @@ The Pass Type ID certificate expires after about a year. Apple emails you before
    and it shows "[TEST ONLY]". When it looks right, click **Request publishing access** in the console. Google reviews it
    and removes the test label once approved.
 
+**Check your wallet settings:** log in at `/admin` and scroll to **Wallet setup check**. It lists every Apple and Google
+setting as ✓ or ✗ with the reason (secret values are never shown), and **Test Google connection** signs in to Google
+and reports exactly what Google says if something is wrong. After changing a setting in Vercel, redeploy, then check again.
+
 ### 5. Before launch
 
 - Replace the "Add to Apple Wallet" / "Add to Google Wallet" buttons on `public/card.html` with the **official badges**

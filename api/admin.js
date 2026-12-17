@@ -4,6 +4,7 @@
 //   POST status {code, status, note}
 //   GET  staff                     POST staff-create {name, pin, role}
 //   POST staff-active {id, active}
+//   GET  setup                     POST setup-test   (wallet settings check)
 
 import { getConfig } from '../lib/config.js';
 import { rpc } from '../lib/db.js';
@@ -12,6 +13,7 @@ import { requireStaff } from '../lib/session.js';
 import { formatPhone } from '../lib/phone.js';
 import { refreshWallets } from '../lib/updates.js';
 import { cardSummary, cleanCode, isUuid } from '../lib/cards.js';
+import { setupStatus, testGoogle } from '../lib/setup-check.js';
 
 export default handler(async (req, res) => {
   const cfg = getConfig();
@@ -107,6 +109,14 @@ export default handler(async (req, res) => {
     const r = await rpc('set_staff_active', { p_id: body.id, p_active: body.active === true });
     if (!r.ok) throw new HttpError(404, 'Staff member not found.');
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (action === 'setup' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true, setup: setupStatus(process.env, cfg) });
+  }
+
+  if (action === 'setup-test' && req.method === 'POST') {
+    return sendJson(res, 200, { ok: true, google: await testGoogle(cfg) });
   }
 
   throw new HttpError(404, 'Unknown action');

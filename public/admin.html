@@ -79,6 +79,18 @@
         </div>
       </div>
 
+      <div class="panel mt" id="setup">
+        <h2>Wallet setup check</h2>
+        <p class="muted small">Shows which Vercel settings are missing or wrong. Secret values are never shown.</p>
+        <div id="setup-list"></div>
+        <div class="actions">
+          <button class="secondary" id="setup-refresh" type="button">Check again</button>
+          <button class="secondary" id="setup-google" type="button">Test Google connection</button>
+        </div>
+        <div class="msg" id="setup-msg" hidden></div>
+        <p class="muted small">Changed a setting in Vercel? Redeploy first, then check again.</p>
+      </div>
+
       <div class="panel mt">
         <h2>Staff logins</h2>
         <table>
