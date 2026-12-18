@@ -5,6 +5,18 @@
   let stream = null;
   let scanning = false;
 
+  // The card QR is a link like https://.../staff?c=CODE (older cards hold just the code).
+  function cardCode(raw) {
+    const text = String(raw || '').trim();
+    if (!/^https?:\/\//i.test(text)) return text;
+    try { return new URL(text).searchParams.get('c') || ''; } catch { return ''; }
+  }
+
+  // Opened from a phone camera: remember the card, then tidy the address bar.
+  const params = new URLSearchParams(window.location.search);
+  let pending = cardCode(params.get('c'));
+  if (params.has('c')) window.history.replaceState(null, '', window.location.pathname);
+
   function view(name) {
     for (const id of ['login', 'scan', 'found']) $(id).hidden = id !== name;
   }
@@ -19,8 +31,15 @@
         ? `Enter what the client paid. 1 stamp for every ${QR.money(program.minAmount)} (rides only).`
         : `Enter what the client paid. Rides of ${QR.money(program.minAmount)} or more get 1 stamp.`;
       view('scan');
+      if (pending) {
+        const code = pending;
+        pending = '';
+        lookup(code);
+      }
     } else {
       $('who').hidden = true;
+      $('login-card').hidden = !pending;
+      $('login-card').textContent = pending ? `Log in to stamp card ${pending.toUpperCase()}.` : '';
       view('login');
       $('pin').focus();
     }
@@ -72,7 +91,7 @@
         if (found && found.data) {
           if (navigator.vibrate) navigator.vibrate(80);
           stopCamera();
-          lookup(found.data);
+          lookup(cardCode(found.data));
           return;
         }
       }
@@ -94,7 +113,7 @@
   $('stop-scan').addEventListener('click', stopCamera);
   $('manual').addEventListener('submit', (e) => {
     e.preventDefault();
-    lookup($('code').value);
+    lookup(cardCode($('code').value));
   });
 
   // ---------- card

@@ -123,8 +123,12 @@ and reports exactly what Google says if something is wrong. After changing a set
 
 ## Day to day
 
-**Drivers:** open `/staff` on your phone (Share → Add to Home Screen makes it an icon), log in with your PIN once.
-Tap **Scan card QR code**, point at the client's card, type what they paid, tap **Add stamp**.
+**Drivers:** point your normal phone camera at the client's card and tap the link that appears.
+The stamp page opens with that card ready: type what they paid, tap **Add stamp**.
+The first time, it asks for your PIN; you stay logged in for 14 hours.
+Log in from Safari (iPhone) or Chrome (Android), because that is where camera links open.
+A Home Screen icon for `/staff` may keep a separate login.
+You can also open `/staff` and tap **Scan card QR code** to scan from inside the page.
 The page shows how many stamps the amount earns before you save it.
 If the camera doesn't work, type the 8-letter card number shown under the QR code.
 If the client has a saved reward, the page shows **Reward ready**: take CI$6 off the fare, tap

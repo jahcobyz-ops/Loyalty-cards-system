@@ -62,7 +62,8 @@ test('Apple pass.json', () => {
   assert.equal(p.serialNumber, 'ABCD2345');
   assert.equal(p.webServiceURL, 'https://loyalty.example.com/wallet');
   assert.equal(p.authenticationToken.length, 48);
-  assert.equal(p.barcodes[0].message, 'ABCD2345');
+  assert.equal(p.barcodes[0].message, 'https://loyalty.example.com/staff?c=ABCD2345');
+  assert.equal(p.barcodes[0].altText, 'ABCD2345');
   assert.equal(p.storeCard.headerFields[0].value, '3 / 8');
   assert.equal(p.storeCard.auxiliaryFields.find((f) => f.key === 'ready').value, '1 ready to use');
   assert.equal(p.storeCard.auxiliaryFields.find((f) => f.key === 'earn').value, '1 stamp per CI$12 spent');

@@ -193,7 +193,8 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   assert.equal(payload.payload.loyaltyObjects[0].id, `3388000000012345678.${code}`);
   assert.equal(OBJ(code).loyaltyPoints.balance.string, '0 / 8');
   assert.equal(OBJ(code).secondaryLoyaltyPoints.balance.int, 0);
-  assert.equal(OBJ(code).barcode.value, code);
+  assert.equal(OBJ(code).barcode.value, `${BASE}/staff?c=${code}`, 'QR opens the stamp page');
+  assert.equal(OBJ(code).barcode.alternateText, code);
   assert.equal(googleClass.id, '3388000000012345678.quickruns_loyalty', 'program class created automatically');
   assert.equal(googleClass.programLogo.sourceUri.uri, `${BASE}/brand/logo-square.png`);
 
