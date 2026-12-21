@@ -1,10 +1,10 @@
 """Generate the wallet card images.
 
-Run:  python3 scripts/make_images.py path/to/logo-on-black.png [GOAL] ["REWARD LABEL"]
+Run:  python3 scripts/make_images.py scripts/assets/quick-runs-logo.png [GOAL] ["REWARD LABEL"]
 
-- The source is the round Quick Runs logo (logo on black inside a red ring),
-  the same file the website uses as favicon.png. Replace it with the original
-  high-resolution logo file for sharper cards.
+- The source is the square Quick Runs logo on its dark background
+  (scripts/assets/quick-runs-logo.png). The artwork is cut out of the
+  background, so the bigger and sharper the file, the sharper the cards.
 - GOAL is the number of stamps on a full card (default 8). Re-run this
   script if you change LOYALTY_GOAL.
 - REWARD LABEL is printed in the last stamp (default "CI$6 OFF"; first word
@@ -41,36 +41,61 @@ def font(size, bold=True):
     return ImageFont.load_default()
 
 
-def unmultiply_black(img):
-    """Turn a logo drawn on black into a transparent PNG (black becomes see-through)."""
+def background_colour(img):
+    """The most common colour in the corners = the logo's background."""
+    from collections import Counter
+    w, h = img.size
+    px = img.load()
+    corners = [px[x, y] for x in list(range(8)) + list(range(w - 8, w))
+               for y in list(range(8)) + list(range(h - 8, h))]
+    return Counter(corners).most_common(1)[0][0]
+
+
+def cut_out(img, bg, noise=10):
+    """Make the logo's background see-through, keeping soft edges.
+
+    Each pixel is split into "logo colour" and "how much of it covers the
+    background" (colour-to-alpha), so the logo looks the same on any dark card.
+    """
     img = img.convert("RGB")
     out = Image.new("RGBA", img.size)
     src, dst = img.load(), out.load()
     for y in range(img.height):
         for x in range(img.width):
-            r, g, b = src[x, y]
-            a = max(r, g, b)
-            if a < 40:  # background noise
+            c = src[x, y]
+            if max(abs(c[i] - bg[i]) for i in range(3)) <= noise:
                 dst[x, y] = (0, 0, 0, 0)
                 continue
-            dst[x, y] = (min(255, r * 255 // a), min(255, g * 255 // a), min(255, b * 255 // a), a)
+            a = 0.0
+            for i in range(3):
+                if c[i] > bg[i]:
+                    a = max(a, (c[i] - bg[i]) / (255 - bg[i]))
+                elif c[i] < bg[i]:
+                    a = max(a, (bg[i] - c[i]) / bg[i])
+            fg = tuple(max(0, min(255, round(bg[i] + (c[i] - bg[i]) / a))) for i in range(3))
+            dst[x, y] = fg + (round(a * 255),)
     return out
 
 
-def logo_crop(src):
-    """Find the logo artwork inside the round badge and crop it."""
-    img = src.convert("RGB")
-    w, h = img.size
-    cx, cy, radius = w / 2, h / 2, w * 0.42
+def art_box(img, bg, noise=40):
+    """Bounding box of the artwork (pixels clearly different from the background)."""
     px = img.load()
     xs, ys = [], []
-    for y in range(h):
-        for x in range(w):
-            if math.hypot(x - cx, y - cy) < radius and max(px[x, y]) > 60:
+    for y in range(img.height):
+        for x in range(img.width):
+            if max(abs(px[x, y][i] - bg[i]) for i in range(3)) > noise:
                 xs.append(x)
                 ys.append(y)
-    pad = 6
-    return img.crop((min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad))
+    return min(xs), min(ys), max(xs) + 1, max(ys) + 1
+
+
+def square_around(img, box, pad):
+    """A square crop centred on the artwork (for small icons)."""
+    l, t, r, b = box
+    side = max(r - l, b - t) + 2 * pad
+    cx, cy = (l + r) / 2, (t + b) / 2
+    half = side / 2
+    return img.crop((round(cx - half), round(cy - half), round(cx + half), round(cy + half)))
 
 
 def fit(img, box_w, box_h):
@@ -128,8 +153,9 @@ def trimmed(img):
 
 
 def fit_height(img, max_w, max_h):
-    """Scale to the height limit (or width limit), no padding."""
-    scale = min(max_w / img.width, max_h / img.height)
+    """Scale down to the height (or width) limit, no padding. Never enlarges,
+    so the largest size stays pixel-for-pixel sharp."""
+    scale = min(1.0, max_w / img.width, max_h / img.height)
     return img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
 
 
@@ -138,24 +164,33 @@ def main():
         sys.exit(__doc__)
     goal = int(sys.argv[2]) if len(sys.argv) > 2 else 8
     reward_label = sys.argv[3] if len(sys.argv) > 3 else "CI$6 OFF"
-    src = Image.open(sys.argv[1]).convert("RGBA")
+    src = Image.open(sys.argv[1]).convert("RGB")
     os.makedirs(PASS, exist_ok=True)
     os.makedirs(os.path.join(PUBLIC, "brand"), exist_ok=True)
     os.makedirs(os.path.join(PUBLIC, "strips"), exist_ok=True)
 
-    # Apple: icon (shown in notifications) = round badge.
+    bg = background_colour(src)
+    box = art_box(src, bg)
+
+    # Apple: icon (lock screen notifications) = logo on its dark square.
+    icon = square_around(src, box, pad=round((box[2] - box[0]) * 0.06))
     for name, size in [("icon.png", 29), ("icon@2x.png", 58), ("icon@3x.png", 87)]:
-        src.resize((size, size), Image.LANCZOS).save(os.path.join(PASS, name))
+        icon.resize((size, size), Image.LANCZOS).save(os.path.join(PASS, name))
 
-    # Apple: logo (top-left of the card) = artwork without the ring, transparent.
-    logo = trimmed(unmultiply_black(logo_crop(src)))
-    for name, scale in [("logo.png", 1), ("logo@2x.png", 2), ("logo@3x.png", 3)]:
-        fit_height(logo, 160 * scale, 50 * scale).save(os.path.join(PASS, name))
+    # Apple: logo (top-left of the card) = artwork only, transparent.
+    # Apple's limit is 160 x 50 points; @3x is used on current iPhones.
+    logo = trimmed(cut_out(src.crop(box), bg))
+    logo3 = fit_height(logo, 480, 150)
+    logo3.save(os.path.join(PASS, "logo@3x.png"))
+    for name, scale in [("logo.png", 1), ("logo@2x.png", 2)]:
+        size = (round(logo3.width * scale / 3), round(logo3.height * scale / 3))
+        logo3.resize(size, Image.LANCZOS).save(os.path.join(PASS, name))
 
-    # Website pages + Google Wallet program logo.
+    # Website pages + Google Wallet program logo (Google shows it in a circle).
     fit(logo, 480, 150).save(os.path.join(PUBLIC, "brand", "logo.png"))
-    src.resize((660, 660), Image.LANCZOS).save(os.path.join(PUBLIC, "brand", "logo-square.png"))
-    src.resize((192, 192), Image.LANCZOS).save(os.path.join(PUBLIC, "brand", "icon-192.png"))
+    side = min(src.size)
+    src.crop((0, 0, side, side)).resize((660, 660), Image.LANCZOS).save(os.path.join(PUBLIC, "brand", "logo-square.png"))
+    icon.resize((192, 192), Image.LANCZOS).save(os.path.join(PUBLIC, "brand", "icon-192.png"))
 
     # Stamp strips for every count 0..goal.
     for n in range(goal + 1):

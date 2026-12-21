@@ -75,6 +75,7 @@ before(async () => {
       if (req.url.startsWith('/walletobjects/v1/loyaltyClass')) {
         if (req.method === 'GET' && !googleClass) { res.statusCode = 404; return res.end('{}'); }
         if (req.method === 'POST') googleClass = JSON.parse(body);
+        if (req.method === 'PATCH') googleClass = { ...googleClass, ...JSON.parse(body) };
         return res.end(JSON.stringify(googleClass));
       }
       const m = req.url.match(/^\/walletobjects\/v1\/loyaltyObject(?:\/(.+))?$/);
@@ -196,7 +197,7 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   assert.equal(OBJ(code).barcode.value, `${BASE}/staff?c=${code}`, 'QR opens the stamp page');
   assert.equal(OBJ(code).barcode.alternateText, code);
   assert.equal(googleClass.id, '3388000000012345678.quickruns_loyalty', 'program class created automatically');
-  assert.equal(googleClass.programLogo.sourceUri.uri, `${BASE}/brand/logo-square.png`);
+  assert.match(googleClass.programLogo.sourceUri.uri, new RegExp(`^${BASE}/brand/logo-square\\.png\\?v=\\d+$`));
 
   // --- Apple pass download
   r = await anon(r.data.appleUrl);

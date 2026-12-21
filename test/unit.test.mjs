@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizePhone, formatPhone } from '../lib/phone.js';
-import { stampsLabel, progressLine, howItWorks, termsText, latestUpdate, readyCount, rewardShort, rewardDetail } from '../lib/content.js';
+import { stampsLabel, progressLine, howItWorks, termsText, latestUpdate, readyValue, rewardShort, rewardDetail } from '../lib/content.js';
 import { buildPassJson } from '../lib/apple.js';
 import { buildObject } from '../lib/google.js';
 import { getConfig } from '../lib/config.js';
@@ -35,8 +35,10 @@ test('card wording', () => {
   assert.equal(stampsLabel(card, cfg), '3 / 8');
   assert.equal(progressLine(card, cfg), '5 more stamps to your next reward');
   assert.equal(progressLine({ ...card, stamps: 7 }, cfg), '1 more stamp to your next reward');
-  assert.equal(readyCount(card), 'None yet');
-  assert.equal(readyCount({ ...card, rewards_available: 2 }), '2');
+  const rcfg = { rewardText: 'CI$6 off your next ride' };
+  assert.equal(readyValue(card, rcfg), '');
+  assert.equal(readyValue({ ...card, rewards_available: 1 }, rcfg), 'CI$6 off');
+  assert.equal(readyValue({ ...card, rewards_available: 2 }, rcfg), '2 × CI$6 off');
   assert.equal(rewardShort({ rewardText: 'CI$6 off your next ride' }), 'CI$6 off');
   assert.equal(rewardShort({ rewardText: 'Free airport run' }), 'Free airport run');
   assert.match(rewardDetail({ ...card, rewards_available: 2 }, { rewardText: 'CI$6 off your next ride', goal: 8 }), /^Your 2 rewards are ready to use/);
@@ -69,9 +71,11 @@ test('Apple pass.json', () => {
   assert.equal(p.barcodes[0].altText, 'ABCD2345');
   assert.equal(p.storeCard.headerFields[0].value, '3 / 8');
   const front = [...p.storeCard.secondaryFields, ...p.storeCard.auxiliaryFields];
-  assert.ok(front.length <= 3, 'Apple puts these on one row: keep it short');
-  assert.deepEqual(front.map((f) => f.value), ['Jane Rider', 'CI$6 off', '1']);
-  assert.equal(p.logoText, 'Rewards');
+  assert.ok(front.length <= 2, 'Apple shrinks crowded rows: keep the front to two');
+  assert.deepEqual(front.map((f) => [f.label, f.value]), [['MEMBER', 'Jane Rider'], ['REWARD READY', 'CI$6 off']]);
+  const none = buildPassJson({ ...card, rewards_available: 0 }).storeCard;
+  assert.deepEqual([...none.secondaryFields, ...none.auxiliaryFields].map((f) => f.value), ['Jane Rider']);
+  assert.equal(p.logoText, undefined);
   assert.equal(p.storeCard.backFields.find((f) => f.key === 'earn').value, '1 stamp per CI$12 spent');
   assert.match(p.storeCard.backFields.find((f) => f.key === 'reward-info').value, /^Your reward is ready to use: CI\$6 off your next ride/);
   const latest = p.storeCard.backFields.find((f) => f.key === 'latest');
@@ -204,4 +208,37 @@ test('setup check: points out settings saved under the wrong name', async () => 
   assert.match(by.GOOGLE_SOMETHING_ELSE_ENTIRELY, /does not use it/);
   for (const n of ['GOOGLE_ISSUER_ID', 'VERCEL_URL', 'PATH', 'HOME']) assert.equal(by[n], undefined, n);
   assert.ok(!JSON.stringify(found).includes('"1"'), 'values never shown');
+});
+
+test('Google: an existing program gets the new logo link, once', async () => {
+  const { ensureClass } = await import('../lib/google.js');
+  const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const cfg = {
+    baseUrl: 'https://loyalty.example.com', businessName: 'Quick Runs Cayman', programName: 'Rewards',
+    google: {
+      issuerId: '123', classSuffix: 'quickruns_loyalty', tokenUrl: 'https://token.test/', apiBase: 'https://api.test',
+      serviceAccount: { client_email: 'sa@test', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) },
+    },
+  };
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method, body: opts.body });
+    const json = (o) => new Response(JSON.stringify(o), { status: 200 });
+    if (url === 'https://token.test/') return json({ access_token: 'x', expires_in: 3600 });
+    if (opts.method === 'GET') return json({ id: '123.quickruns_loyalty', programLogo: { sourceUri: { uri: 'https://loyalty.example.com/brand/logo-square.png' } } });
+    return json({});
+  };
+  try {
+    await ensureClass(cfg);
+    await ensureClass(cfg);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const patches = calls.filter((c) => c.method === 'PATCH');
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0].url, 'https://api.test/loyaltyClass/123.quickruns_loyalty');
+  const body = JSON.parse(patches[0].body);
+  assert.match(body.programLogo.sourceUri.uri, /\/brand\/logo-square\.png\?v=\d+$/);
+  assert.equal(body.reviewStatus, 'UNDER_REVIEW');
 });

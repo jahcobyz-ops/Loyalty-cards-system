@@ -113,7 +113,7 @@ and reports exactly what Google says if something is wrong. After changing a set
 
 - Replace the "Add to Apple Wallet" / "Add to Google Wallet" buttons on `public/card.html` with the **official badges**
   (Apple's "Add to Apple Wallet" guidelines on developer.apple.com/wallet, and Google's Google Wallet brand guidelines). Both companies ask for their official artwork.
-- For sharper cards, run `python3 scripts/make_images.py path/to/original-logo.png` with the original high-resolution logo
+- Card images come from `scripts/assets/quick-runs-logo.png` (the logo on its dark background). To change the logo, replace that file with a bigger or newer one (same style: logo on a plain dark background) and run `python3 scripts/make_images.py scripts/assets/quick-runs-logo.png`
   (on a black background), then commit the new images.
 - Read the terms on the sign-up page (`public/index.html`) and adjust them to your policy.
 - Add a "Get your loyalty card" button on quickruns.ky that links to the loyalty address.
@@ -146,7 +146,7 @@ In Vercel → Settings → Environment Variables, then redeploy:
 |---|---|---|
 | `LOYALTY_MIN_AMOUNT` | `12` | CI$ per stamp |
 | `STAMP_RULE` | `per_amount` | `per_amount` = 1 stamp per CI$12 spent; `per_ride` = 1 stamp per ride of CI$12+ |
-| `LOYALTY_GOAL` | `8` | stamps for a reward. If you change it, re-run `scripts/make_images.py` with the new number |
+| `LOYALTY_GOAL` | `8` | stamps for a reward. If you change it, re-run `python3 scripts/make_images.py scripts/assets/quick-runs-logo.png <goal>` |
 | `REWARD_TEXT` | `CI$6 off your next ride` | shown on the card |
 
 Cards already in clients' wallets pick up the new wording the next time they're stamped.
