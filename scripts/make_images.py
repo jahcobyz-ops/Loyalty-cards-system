@@ -33,8 +33,8 @@ REWARD_BG = (58, 18, 21)     # dark red tint behind the reward stamp
 # Stamp sizes in points (the strip is 144 points tall). Apple may hide
 # roughly the top 20 points of the strip (and a phone may crop the Google
 # image), so the stamps sit low on both.
-APPLE_STAMPS = dict(radius=30, gap=6, margin=8, bottom=5)
-GOOGLE_STAMPS = dict(radius=31, gap=6, margin=10, bottom=6)
+APPLE_STAMPS = dict(radius=26.5, gap=7, step=84, bottom=5)
+GOOGLE_STAMPS = dict(radius=26.5, gap=7, step=84, bottom=5)
 
 
 def font(size, bold=True):
@@ -113,29 +113,26 @@ def fit(img, box_w, box_h):
     return canvas
 
 
-def stamp_positions(width, height, goal, radius, gap, margin, bottom, s):
-    """Where each stamp goes: two staggered rows, sitting at the bottom.
+def stamp_positions(width, height, goal, radius, gap, step, bottom, s):
+    """Where each stamp goes: two rows lined up in columns, sitting low.
 
-    The second row is shifted half a step to the right, so the rows can sit
-    closer together and the stamps can be bigger. Everything sits low in the
-    image because wallets may hide the top of it.
+    Everything sits low in the image because wallets may hide the top of it.
+    step is the distance between column centres; the block is centred.
     """
     per_row = math.ceil(goal / 2)
-    r, gap, margin, bottom = radius * s, gap * s, margin * s, bottom * s
-    step = (width - 2 * margin) / (per_row + 0.5)
-    dy = math.sqrt(max(0.0, (2 * r + gap) ** 2 - (step / 2) ** 2))
+    r, gap, step, bottom = radius * s, gap * s, step * s, bottom * s
     y2 = height - bottom - r
-    y1 = y2 - max(dy, r * 0.9)
+    y1 = y2 - 2 * r - gap
     out = []
     for i in range(goal):
         row, col = divmod(i, per_row)
-        x = margin + step * (col + 0.5 + 0.5 * row)
-        out.append((x, (y1, y2)[row] if goal > 1 else height - bottom - r))
+        x = width / 2 + (col - (per_row - 1) / 2) * step
+        out.append((x, (y1, y2)[row] if goal > 1 else y2))
     return out, r
 
 
 def stamp_strip(width, height, filled, goal, reward_label="CI$6 OFF",
-                radius=30, gap=6, margin=8, bottom=5):
+                radius=26.5, gap=7, step=84, bottom=5):
     """Big round stamps on the card's dark background.
 
     Filled stamps are red with a white tick. Empty ones are numbered so a
@@ -146,7 +143,7 @@ def stamp_strip(width, height, filled, goal, reward_label="CI$6 OFF",
     k = s * radius / 25  # stamp contents grow with the stamp
     img = Image.new("RGB", (width, height), DARK)
     d = ImageDraw.Draw(img)
-    spots, r = stamp_positions(width, height, goal, radius, gap, margin, bottom, s)
+    spots, r = stamp_positions(width, height, goal, radius, gap, step, bottom, s)
     num_font = font(round(17 * k))
     top_word, _, rest = reward_label.partition(" ")
     for i, (cx, cy) in enumerate(spots):
