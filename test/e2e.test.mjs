@@ -261,7 +261,7 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   assert.equal(apnsHits.at(-1).topic, PASS_TYPE);
   assert.equal(apnsHits.at(-1).body, '{}');
   assert.equal(OBJ(code).loyaltyPoints.balance.string, '2 / 8');
-  assert.match(OBJ(code).heroImage.sourceUri.uri, /google-2\.png$/);
+  assert.match(OBJ(code).heroImage.sourceUri.uri, /google-2\.png\?v=\d+$/);
 
   r = await anon(`/wallet/v1/devices/${dev}/registrations/${PASS_TYPE}?passesUpdatedSince=${tag}`);
   assert.equal(r.status, 200, 'device sees the card changed');
@@ -381,7 +381,7 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   assert.equal(r.status, 429);
 
   // --- pages are served
-  for (const p of ['/', '/card', '/staff', '/admin', '/strips/google-8.png', '/vendor/jsQR.js']) {
+  for (const p of ['/', '/card', '/staff', '/admin', '/strips/google-8.png', '/vendor/jsQR.js', '/fonts/inter-latin.woff2']) {
     r = await anon(p);
     assert.equal(r.status, 200, p);
   }

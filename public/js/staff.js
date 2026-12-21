@@ -122,7 +122,7 @@
     $('f-count').textContent = `${card.stamps} / ${card.goal}`;
     $('f-name').textContent = card.name;
     $('f-progress').textContent = card.progress;
-    QR.dots($('f-dots'), card.stamps, card.goal);
+    QR.dots($('f-dots'), card.stamps, card.goal, card.rewardText);
     $('f-void').hidden = card.status === 'active';
     $('f-ready').hidden = !card.rewardReady;
     $('f-ready-text').textContent = `${card.rewardsAvailable > 1 ? `${card.rewardsAvailable} rewards` : 'Reward'} ready to use (${card.rewardText}). Take it off this ride's fare, then tap the button.`;

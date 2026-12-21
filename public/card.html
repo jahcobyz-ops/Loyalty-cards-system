@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Your card | Quick Runs Rewards</title>
   <link rel="icon" href="/favicon.png">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -22,8 +23,9 @@
     </div>
 
     <div id="content" hidden>
+      <p class="eyebrow">Quick Runs Rewards</p>
       <h1 id="hello">Your card is ready</h1>
-      <p class="lead">Add it to your wallet now. Then show it to your driver on every ride.</p>
+      <p class="lead">Add it to your wallet now, then show it to your driver on every ride.</p>
 
       <div class="card">
         <div class="row">
@@ -46,14 +48,22 @@
       <div class="msg warn" id="nowallet" hidden>Wallet cards are being set up. Save this page for now. Your stamps are already recorded on your card number.</div>
 
       <div class="panel mt">
-        <b>Reward:</b> <span id="reward"></span><br>
-        <span class="muted small" id="earn"></span><br>
-        <span class="muted small">Card number: <b id="code"></b></span>
+        <dl class="facts">
+          <div><dt>Reward</dt><dd id="reward"></dd></div>
+          <div><dt>How you earn</dt><dd id="earn"></dd></div>
+          <div><dt>Card number</dt><dd class="code" id="code"></dd></div>
+        </dl>
       </div>
 
-      <p class="muted small">Keep this link private. It's your card. Lost your phone? <a class="wa" href="https://api.whatsapp.com/send?phone=13453274460">WhatsApp us</a> and we'll send the card again.</p>
+      <p class="muted">Keep this link private: it's your card. Lost your phone? <a class="wa" href="https://api.whatsapp.com/send?phone=13453274460">WhatsApp us</a> and we'll send the card again.</p>
     </div>
   </main>
+
+  <footer class="foot">
+    <p class="tag">Reliable. Fast. <span>Local.</span></p>
+    <p>Book on WhatsApp: <a class="wa" href="https://api.whatsapp.com/send?phone=13453274460">+1 (345) 327-4460</a></p>
+    <p><a href="https://www.quickruns.ky">quickruns.ky</a></p>
+  </footer>
 
   <script src="/js/common.js"></script>
   <script src="/js/card.js"></script>

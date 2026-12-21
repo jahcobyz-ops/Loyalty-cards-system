@@ -6,6 +6,7 @@
   <title>Quick Runs Rewards | Quick Runs Cayman</title>
   <meta name="description" content="Get your free Quick Runs Cayman stamp card for Apple Wallet or Google Wallet. Collect stamps on every ride and unlock a reward.">
   <link rel="icon" href="/favicon.png">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -13,20 +14,37 @@
     <a href="https://www.quickruns.ky"><img src="/brand/logo.png" alt="Quick Runs Cayman"></a>
   </header>
 
-  <main>
-    <h1 id="title">Quick Runs Rewards</h1>
-    <p class="lead" id="lead">8 stamps = CI$6 off your next ride. Your free stamp card lives in Apple Wallet or Google Wallet, so you never lose it.</p>
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow" id="title">Quick Runs Rewards</p>
+      <h1 id="headline">8 stamps = <span>CI$6 off</span> your next ride.</h1>
+      <p class="lead" id="lead">A free stamp card that lives in Apple Wallet or Google Wallet. No app, no paper card to lose.</p>
 
+      <div class="card" aria-hidden="true">
+        <div class="row">
+          <img class="logo" src="/brand/logo.png" alt="">
+          <div class="count"><small>STAMPS</small><b id="hero-count">3 / 8</b></div>
+        </div>
+        <div class="dots" id="hero-dots"></div>
+        <div class="progress" id="hero-progress">5 more stamps to your next reward</div>
+      </div>
+      <p class="caption">Example card</p>
+    </div>
+  </section>
+
+  <main>
     <div class="panel">
+      <h2>How it works</h2>
       <ol class="steps">
-        <li>Join below. It takes 20 seconds.</li>
-        <li>Add your card to Apple Wallet or Google Wallet.</li>
-        <li id="step-earn">Show it to your driver on every ride. You get 1 stamp for every CI$12 you spend.</li>
-        <li id="step-reward">Fill all 8 circles and get CI$6 off your next ride. Your card then starts again, and any extra stamps carry over.</li>
+        <li><b>Join below</b>It takes 20 seconds.</li>
+        <li><b>Add it to your wallet</b>Apple Wallet or Google Wallet. Nothing to download.</li>
+        <li><b>Show it on every ride</b><span id="step-earn">You get 1 stamp for every CI$12 you spend (a CI$36 ride = 3 stamps).</span></li>
+        <li><b>Get your reward</b><span id="step-reward">Fill all 8 and get CI$6 off your next ride. Extra stamps carry over to your next card.</span></li>
       </ol>
     </div>
 
     <form class="panel" id="join" novalidate>
+      <h2>Get your free card</h2>
       <label for="name">Your name</label>
       <input id="name" name="name" autocomplete="name" maxlength="60" required>
 
@@ -52,15 +70,23 @@
 
     <p class="muted">Already joined and lost your card? <a id="wa" href="https://api.whatsapp.com/send?phone=13453274460">WhatsApp us</a> and we'll send it again.</p>
 
-    <h2 id="terms">Program terms</h2>
-    <ul class="muted" id="terms-list">
-      <li>One card per person, linked to your phone number.</li>
-      <li id="term-earn">Stamps are for Quick Runs rides only. Errands, deliveries and other services don't earn stamps.</li>
-      <li>Stamps are added by Quick Runs Cayman staff only.</li>
-      <li>Rewards are used on a ride. Stamps and rewards have no cash value and cannot be transferred.</li>
-      <li>Quick Runs Cayman may change or end this program at any time.</li>
-    </ul>
+    <details class="terms" id="terms">
+      <summary>Program terms</summary>
+      <ul id="terms-list">
+        <li>One card per person, linked to your phone number.</li>
+        <li id="term-earn">Stamps are for Quick Runs rides only. Errands, deliveries and other services don't earn stamps.</li>
+        <li>Stamps are added by Quick Runs Cayman staff only.</li>
+        <li>Rewards are used on a ride. Stamps and rewards have no cash value and cannot be transferred.</li>
+        <li>Quick Runs Cayman may change or end this program at any time.</li>
+      </ul>
+    </details>
   </main>
+
+  <footer class="foot">
+    <p class="tag">Reliable. Fast. <span>Local.</span></p>
+    <p>Book on WhatsApp: <a class="wa" href="https://api.whatsapp.com/send?phone=13453274460">+1 (345) 327-4460</a></p>
+    <p><a href="https://www.quickruns.ky">quickruns.ky</a></p>
+  </footer>
 
   <script src="/js/common.js"></script>
   <script src="/js/join.js"></script>

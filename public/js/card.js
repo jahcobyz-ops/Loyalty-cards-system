@@ -20,8 +20,8 @@
   $('count').textContent = `${card.stamps} / ${card.goal}`;
   $('name').textContent = card.name;
   $('progress').textContent = card.progress;
-  $('reward').textContent = `every ${card.goal} stamps = ${card.rewardText}`;
-  $('earn').textContent = `${card.earn}. Extra stamps carry over to your next card.`;
+  $('reward').textContent = `${card.goal} stamps = ${QR.shortReward(card.rewardText) || card.rewardText}`;
+  $('earn').textContent = card.earn;
   if (card.rewardsAvailable > 0 && card.status === 'active') {
     $('ready').hidden = false;
     $('ready').textContent = card.rewardsAvailable === 1
@@ -29,7 +29,7 @@
       : `${card.rewardsAvailable} rewards ready: ${card.rewardText} each. Show this card when you book.`;
   }
   $('code').textContent = card.code;
-  QR.dots($('dots'), card.stamps, card.goal);
+  QR.dots($('dots'), card.stamps, card.goal, card.rewardText);
 
   if (card.status !== 'active') {
     $('inactive').hidden = false;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizePhone, formatPhone } from '../lib/phone.js';
-import { stampsLabel, progressLine, howItWorks, termsText, latestUpdate, rewardsReadyLine } from '../lib/content.js';
+import { stampsLabel, progressLine, howItWorks, termsText, latestUpdate, readyCount, rewardShort, rewardDetail } from '../lib/content.js';
 import { buildPassJson } from '../lib/apple.js';
 import { buildObject } from '../lib/google.js';
 import { getConfig } from '../lib/config.js';
@@ -35,8 +35,11 @@ test('card wording', () => {
   assert.equal(stampsLabel(card, cfg), '3 / 8');
   assert.equal(progressLine(card, cfg), '5 more stamps to your next reward');
   assert.equal(progressLine({ ...card, stamps: 7 }, cfg), '1 more stamp to your next reward');
-  assert.equal(rewardsReadyLine(card), 'None yet');
-  assert.equal(rewardsReadyLine({ ...card, rewards_available: 2 }), '2 ready to use');
+  assert.equal(readyCount(card), 'None yet');
+  assert.equal(readyCount({ ...card, rewards_available: 2 }), '2');
+  assert.equal(rewardShort({ rewardText: 'CI$6 off your next ride' }), 'CI$6 off');
+  assert.equal(rewardShort({ rewardText: 'Free airport run' }), 'Free airport run');
+  assert.match(rewardDetail({ ...card, rewards_available: 2 }, { rewardText: 'CI$6 off your next ride', goal: 8 }), /^Your 2 rewards are ready to use/);
   assert.match(howItWorks(cfg), /1 stamp for every CI\$12 you spend/);
   assert.match(howItWorks(cfg), /CI\$36 ride = 3 stamps/);
   assert.match(howItWorks(cfg), /carry over/);
@@ -65,8 +68,12 @@ test('Apple pass.json', () => {
   assert.equal(p.barcodes[0].message, 'https://loyalty.example.com/staff?c=ABCD2345');
   assert.equal(p.barcodes[0].altText, 'ABCD2345');
   assert.equal(p.storeCard.headerFields[0].value, '3 / 8');
-  assert.equal(p.storeCard.auxiliaryFields.find((f) => f.key === 'ready').value, '1 ready to use');
-  assert.equal(p.storeCard.auxiliaryFields.find((f) => f.key === 'earn').value, '1 stamp per CI$12 spent');
+  const front = [...p.storeCard.secondaryFields, ...p.storeCard.auxiliaryFields];
+  assert.ok(front.length <= 3, 'Apple puts these on one row: keep it short');
+  assert.deepEqual(front.map((f) => f.value), ['Jane Rider', 'CI$6 off', '1']);
+  assert.equal(p.logoText, 'Rewards');
+  assert.equal(p.storeCard.backFields.find((f) => f.key === 'earn').value, '1 stamp per CI$12 spent');
+  assert.match(p.storeCard.backFields.find((f) => f.key === 'reward-info').value, /^Your reward is ready to use: CI\$6 off your next ride/);
   const latest = p.storeCard.backFields.find((f) => f.key === 'latest');
   assert.equal(latest.changeMessage, '%@');
   assert.equal(buildPassJson({ ...card, status: 'void' }).voided, true);
@@ -80,7 +87,7 @@ test('Google object', () => {
   assert.equal(o.state, 'ACTIVE');
   assert.equal(o.loyaltyPoints.balance.string, '3 / 8');
   assert.equal(o.secondaryLoyaltyPoints.balance.int, 2);
-  assert.match(o.heroImage.sourceUri.uri, /\/strips\/google-3\.png$/);
+  assert.match(o.heroImage.sourceUri.uri, /\/strips\/google-3\.png\?v=\d+$/);
 });
 
 // ---------------------------------------------------------------- wallet setup check

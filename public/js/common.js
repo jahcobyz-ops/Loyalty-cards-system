@@ -36,16 +36,25 @@ window.QR = {
   },
 
   // Renders the stamp circles.
-  dots(container, stamps, goal) {
+  // Matches the wallet card: ticks for stamps, numbers for empty ones, the reward last.
+  dots(container, stamps, goal, rewardText = '') {
     container.replaceChildren();
     container.style.gridTemplateColumns = `repeat(${Math.ceil(goal / 2)}, 1fr)`;
+    const [top, ...rest] = QR.shortReward(rewardText).toUpperCase().split(' ');
     for (let i = 0; i < goal; i += 1) {
       const on = i < stamps;
       const last = i === goal - 1;
       const d = QR.el('div', { class: `dot${on ? ' on' : ''}${last ? ' goal' : ''}` });
-      d.textContent = on ? '✓' : last ? 'REWARD' : '';
+      if (on) d.textContent = '✓';
+      else if (last) d.append(QR.el('b', { text: top || 'REWARD' }), rest.length ? QR.el('small', { text: rest.join(' ') }) : null);
+      else d.textContent = String(i + 1);
       container.append(d);
     }
+  },
+
+  // "CI$6 off your next ride" -> "CI$6 off"
+  shortReward(text) {
+    return String(text || '').replace(/\s+(on|for)?\s*your next ride\.?$/i, '').trim();
   },
 
   show(el, text, kind = 'error') {
