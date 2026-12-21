@@ -17,10 +17,10 @@ This is a separate project from the website. The website only needs a link to it
 - **1 stamp for every CI$12 spent** on a ride. A CI$36 ride = 3 stamps. Rides under CI$12 earn nothing.
   Each ride is counted on its own (two CI$18 rides = 2 stamps, not 3).
 - **Rides only.** Errands, deliveries and admin services don't earn stamps.
-- **8 stamps = CI$6 off the next ride.** When the card reaches 8 it resets to 0 and the reward is saved on the card.
+- **8 stamps = CI$8 off the next ride.** When the card reaches 8 it resets to 0 and the reward is saved on the card.
 - **Extra stamps carry over.** 7 stamps + a CI$36 ride (3 stamps) = reward saved, new card starts at 2.
   A very large fare can earn more than one reward at once.
-- A saved reward never blocks stamping. The driver takes CI$6 off the fare, taps **Use reward on this ride**,
+- A saved reward never blocks stamping. The driver takes CI$8 off the fare, taps **Use reward on this ride**,
   then stamps what the client actually paid.
 - A second stamp on the same card within 10 minutes asks the driver to confirm (prevents double taps).
 - When a stamp is added, the client's card updates by itself. On iPhone, a message appears on the lock screen
@@ -57,7 +57,7 @@ Do the steps in order. Never put any key or password in this repository: they go
 2. Add the environment variables from `.env.example` (Settings → Environment Variables).
    For now you need: `BASE_URL`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `REWARD_TEXT`.
    - `BASE_URL`: start with the free address Vercel gives you (e.g. `https://quick-runs-loyalty.vercel.app`).
-   - `REWARD_TEXT`: `CI$6 off your next ride` (this is also the default).
+   - `REWARD_TEXT`: `CI$8 off your next ride` (this is also the default).
    - `SESSION_SECRET`: any long random text. You can generate one with `openssl rand -hex 32`.
 3. Deploy. Open `/admin` and log in with the PIN from step 1.
    The sign-up and stamping already work at this point. The card page says wallet cards are "being set up" until you finish steps 3 and 4.
@@ -131,7 +131,7 @@ A Home Screen icon for `/staff` may keep a separate login.
 You can also open `/staff` and tap **Scan card QR code** to scan from inside the page.
 The page shows how many stamps the amount earns before you save it.
 If the camera doesn't work, type the 8-letter card number shown under the QR code.
-If the client has a saved reward, the page shows **Reward ready**: take CI$6 off the fare, tap
+If the client has a saved reward, the page shows **Reward ready**: take CI$8 off the fare, tap
 **Use reward on this ride**, then stamp what they paid.
 
 **Admin:** `/admin` shows every card. Click one to see its history, **Send card on WhatsApp** if a client lost it,
@@ -147,7 +147,7 @@ In Vercel → Settings → Environment Variables, then redeploy:
 | `LOYALTY_MIN_AMOUNT` | `12` | CI$ per stamp |
 | `STAMP_RULE` | `per_amount` | `per_amount` = 1 stamp per CI$12 spent; `per_ride` = 1 stamp per ride of CI$12+ |
 | `LOYALTY_GOAL` | `8` | stamps for a reward. If you change it, re-run `python3 scripts/make_images.py scripts/assets/quick-runs-logo.png <goal>` |
-| `REWARD_TEXT` | `CI$6 off your next ride` | shown on the card |
+| `REWARD_TEXT` | `CI$8 off your next ride` | shown on the card |
 
 Cards already in clients' wallets pick up the new wording the next time they're stamped.
 

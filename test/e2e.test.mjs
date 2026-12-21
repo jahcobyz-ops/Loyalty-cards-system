@@ -161,7 +161,7 @@ test('full loyalty flow', { skip: !DB && 'set TEST_DATABASE_URL to run' }, async
   assert.equal(r.data.program.goal, 8);
   assert.equal(r.data.program.minAmount, 12);
   assert.equal(r.data.program.stampRule, 'per_amount');
-  assert.equal(r.data.program.rewardText, 'CI$6 off your next ride');
+  assert.equal(r.data.program.rewardText, 'CI$8 off your next ride');
 
   // --- sign-up
   r = await anon('/api/join', { method: 'POST', body: { name: 'Jane Rider', phone: '123', consent: true } });

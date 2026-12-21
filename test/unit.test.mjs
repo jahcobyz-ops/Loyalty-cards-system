@@ -12,12 +12,12 @@ const card = {
   name: 'Jane Rider', phone: '13455550101',
 };
 
-test('default rules: 8 stamps, 1 per CI$12 spent, CI$6 off', () => {
+test('default rules: 8 stamps, 1 per CI$12 spent, CI$8 off', () => {
   const cfg = getConfig();
   assert.equal(cfg.goal, 8);
   assert.equal(cfg.minAmount, 12);
   assert.equal(cfg.stampRule, 'per_amount');
-  assert.equal(cfg.rewardText, 'CI$6 off your next ride');
+  assert.equal(cfg.rewardText, 'CI$8 off your next ride');
 });
 
 test('phone numbers', () => {
@@ -37,9 +37,9 @@ test('card wording', () => {
   assert.equal(progressLine({ ...card, stamps: 7 }, cfg), '1 more stamp to your next reward');
   assert.equal(readyCount(card), 'None yet');
   assert.equal(readyCount({ ...card, rewards_available: 2 }), '2');
-  assert.equal(rewardShort({ rewardText: 'CI$6 off your next ride' }), 'CI$6 off');
+  assert.equal(rewardShort({ rewardText: 'CI$8 off your next ride' }), 'CI$8 off');
   assert.equal(rewardShort({ rewardText: 'Free airport run' }), 'Free airport run');
-  assert.match(rewardDetail({ ...card, rewards_available: 2 }, { rewardText: 'CI$6 off your next ride', goal: 8 }), /^Your 2 rewards are ready to use/);
+  assert.match(rewardDetail({ ...card, rewards_available: 2 }, { rewardText: 'CI$8 off your next ride', goal: 8 }), /^Your 2 rewards are ready to use/);
   assert.match(howItWorks(cfg), /1 stamp for every CI\$12 you spend/);
   assert.match(howItWorks(cfg), /CI\$36 ride = 3 stamps/);
   assert.match(howItWorks(cfg), /carry over/);
@@ -49,7 +49,7 @@ test('card wording', () => {
 test('lock-screen messages', () => {
   const cfg = getConfig();
   assert.equal(latestUpdate({ ...card, stamps: 0, rewards_available: 1 }, cfg),
-    'Card complete! Your reward is ready: CI$6 off your next ride.');
+    'Card complete! Your reward is ready: CI$8 off your next ride.');
   assert.match(latestUpdate({ ...card, stamps: 2, rewards_available: 1 }, cfg), /^Stamp added: 2 \/ 8\. Your reward is ready/);
   assert.equal(latestUpdate(card, cfg), 'Stamp added: 3 / 8. 5 more stamps to your next reward.');
   assert.match(latestUpdate({ ...card, last_event: 'redeem' }, cfg), /^Reward used/);
@@ -70,10 +70,10 @@ test('Apple pass.json', () => {
   assert.equal(p.storeCard.headerFields[0].value, '3 / 8');
   const front = [...p.storeCard.secondaryFields, ...p.storeCard.auxiliaryFields];
   assert.ok(front.length <= 3, 'Apple puts these on one row: keep it short');
-  assert.deepEqual(front.map((f) => [f.label, f.value]), [['MEMBER', 'Jane Rider'], ['REWARD', 'CI$6 off'], ['READY TO USE', '1']]);
+  assert.deepEqual(front.map((f) => [f.label, f.value]), [['MEMBER', 'Jane Rider'], ['REWARD', 'CI$8 off'], ['READY TO USE', '1']]);
   assert.equal(p.logoText, undefined);
   assert.equal(p.storeCard.backFields.find((f) => f.key === 'earn').value, '1 stamp per CI$12 spent');
-  assert.match(p.storeCard.backFields.find((f) => f.key === 'reward-info').value, /^Your reward is ready to use: CI\$6 off your next ride/);
+  assert.match(p.storeCard.backFields.find((f) => f.key === 'reward-info').value, /^Your reward is ready to use: CI\$8 off your next ride/);
   const latest = p.storeCard.backFields.find((f) => f.key === 'latest');
   assert.equal(latest.changeMessage, '%@');
   assert.equal(buildPassJson({ ...card, status: 'void' }).voided, true);

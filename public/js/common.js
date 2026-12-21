@@ -52,7 +52,7 @@ window.QR = {
     }
   },
 
-  // "CI$6 off your next ride" -> "CI$6 off"
+  // "CI$8 off your next ride" -> "CI$8 off"
   shortReward(text) {
     return String(text || '').replace(/\s+(on|for)?\s*your next ride\.?$/i, '').trim();
   },

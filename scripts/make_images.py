@@ -7,7 +7,7 @@ Run:  python3 scripts/make_images.py scripts/assets/quick-runs-logo.png [GOAL] [
   background, so the bigger and sharper the file, the sharper the cards.
 - GOAL is the number of stamps on a full card (default 8). Re-run this
   script if you change LOYALTY_GOAL.
-- REWARD LABEL is printed in the last stamp (default "CI$6 OFF"; first word
+- REWARD LABEL is printed in the last stamp (default "CI$8 OFF"; first word
   on top, the rest underneath). Re-run it if you change REWARD_TEXT.
 
 Needs Pillow (pip install pillow) and the Inter font (falls back to DejaVu).
@@ -131,7 +131,7 @@ def stamp_positions(width, height, goal, radius, gap, step, bottom, s):
     return out, r
 
 
-def stamp_strip(width, height, filled, goal, reward_label="CI$6 OFF",
+def stamp_strip(width, height, filled, goal, reward_label="CI$8 OFF",
                 radius=26.5, gap=7, step=84, bottom=5):
     """Big round stamps on the card's dark background.
 
@@ -183,7 +183,7 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     goal = int(sys.argv[2]) if len(sys.argv) > 2 else 8
-    reward_label = sys.argv[3] if len(sys.argv) > 3 else "CI$6 OFF"
+    reward_label = sys.argv[3] if len(sys.argv) > 3 else "CI$8 OFF"
     src = Image.open(sys.argv[1]).convert("RGB")
     os.makedirs(PASS, exist_ok=True)
     os.makedirs(os.path.join(PUBLIC, "brand"), exist_ok=True)
