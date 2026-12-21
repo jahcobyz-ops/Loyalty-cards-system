@@ -30,6 +30,12 @@ EMPTY_LINE = (72, 72, 72)
 EMPTY_NUM = (125, 125, 125)
 REWARD_BG = (58, 18, 21)     # dark red tint behind the reward stamp
 
+# Stamp sizes in points (the strip is 144 points tall). Apple may hide
+# roughly the top 20 points of the strip (and a phone may crop the Google
+# image), so the stamps sit low on both.
+APPLE_STAMPS = dict(radius=30, gap=6, margin=8, bottom=5)
+GOOGLE_STAMPS = dict(radius=31, gap=6, margin=10, bottom=6)
+
 
 def font(size, bold=True):
     names = ["/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf" if bold
@@ -107,41 +113,58 @@ def fit(img, box_w, box_h):
     return canvas
 
 
-def stamp_strip(width, height, filled, goal, reward_label="CI$6 OFF"):
-    """Two rows of large stamps on the card's dark background.
+def stamp_positions(width, height, goal, radius, gap, margin, bottom, s):
+    """Where each stamp goes: two staggered rows, sitting at the bottom.
+
+    The second row is shifted half a step to the right, so the rows can sit
+    closer together and the stamps can be bigger. Everything sits low in the
+    image because wallets may hide the top of it.
+    """
+    per_row = math.ceil(goal / 2)
+    r, gap, margin, bottom = radius * s, gap * s, margin * s, bottom * s
+    step = (width - 2 * margin) / (per_row + 0.5)
+    dy = math.sqrt(max(0.0, (2 * r + gap) ** 2 - (step / 2) ** 2))
+    y2 = height - bottom - r
+    y1 = y2 - max(dy, r * 0.9)
+    out = []
+    for i in range(goal):
+        row, col = divmod(i, per_row)
+        x = margin + step * (col + 0.5 + 0.5 * row)
+        out.append((x, (y1, y2)[row] if goal > 1 else height - bottom - r))
+    return out, r
+
+
+def stamp_strip(width, height, filled, goal, reward_label="CI$6 OFF",
+                radius=30, gap=6, margin=8, bottom=5):
+    """Big round stamps on the card's dark background.
 
     Filled stamps are red with a white tick. Empty ones are numbered so a
     client can count at a glance. The last one shows the reward.
+    Sizes are in points; the 1x design is 144 points tall.
     """
-    s = height / 144  # designed at 1x = 375 x 144 points
+    s = height / 144
+    k = s * radius / 25  # stamp contents grow with the stamp
     img = Image.new("RGB", (width, height), DARK)
     d = ImageDraw.Draw(img)
-    per_row = math.ceil(goal / 2)
-    r = 25 * s
-    margin = 22 * s
-    col_w = (width - 2 * margin) / per_row
-    rows_y = [height * 0.30, height * 0.72]
-    num_font = font(round(17 * s))
+    spots, r = stamp_positions(width, height, goal, radius, gap, margin, bottom, s)
+    num_font = font(round(17 * k))
     top_word, _, rest = reward_label.partition(" ")
-    for i in range(goal):
-        row, col = divmod(i, per_row)
-        cx = margin + col_w * (col + 0.5)
-        cy = rows_y[row] if goal > 1 else height / 2
+    for i, (cx, cy) in enumerate(spots):
         box = (cx - r, cy - r, cx + r, cy + r)
         last = i == goal - 1
         if i < filled:
             d.ellipse(box, fill=RED)
-            tick = [(cx - 10 * s, cy + 0.5 * s), (cx - 3 * s, cy + 8 * s), (cx + 11 * s, cy - 7 * s)]
-            d.line(tick, fill=WHITE, width=max(2, round(5 * s)), joint="curve")
+            tick = [(cx - 10 * k, cy + 0.5 * k), (cx - 3 * k, cy + 8 * k), (cx + 11 * k, cy - 7 * k)]
+            d.line(tick, fill=WHITE, width=max(2, round(5 * k)), joint="curve")
         elif last:
-            d.ellipse(box, fill=REWARD_BG, outline=RED, width=max(2, round(3 * s)))
+            d.ellipse(box, fill=REWARD_BG, outline=RED, width=max(2, round(3 * k)))
             if rest:
-                d.text((cx, cy - 6 * s), top_word, font=font(round(13 * s)), fill=WHITE, anchor="mm")
-                d.text((cx, cy + 8 * s), rest, font=font(round(10 * s)), fill=RED, anchor="mm")
+                d.text((cx, cy - 6 * k), top_word, font=font(round(13 * k)), fill=WHITE, anchor="mm")
+                d.text((cx, cy + 8 * k), rest, font=font(round(10 * k)), fill=RED, anchor="mm")
             else:
-                d.text((cx, cy), top_word, font=font(round(11 * s)), fill=WHITE, anchor="mm")
+                d.text((cx, cy), top_word, font=font(round(11 * k)), fill=WHITE, anchor="mm")
         else:
-            d.ellipse(box, fill=EMPTY_BG, outline=EMPTY_LINE, width=max(1, round(2 * s)))
+            d.ellipse(box, fill=EMPTY_BG, outline=EMPTY_LINE, width=max(1, round(2 * k)))
             d.text((cx, cy), str(i + 1), font=num_font, fill=EMPTY_NUM, anchor="mm")
     return img
 
@@ -195,10 +218,10 @@ def main():
     # Stamp strips for every count 0..goal.
     for n in range(goal + 1):
         for suffix, scale in [("", 1), ("@2x", 2), ("@3x", 3)]:
-            stamp_strip(375 * scale, 144 * scale, n, goal, reward_label).save(
+            stamp_strip(375 * scale, 144 * scale, n, goal, reward_label, **APPLE_STAMPS).save(
                 os.path.join(PASS, f"strip-{n}{suffix}.png"))
         # Google Wallet hero image (recommended 1032 x 336).
-        hero = stamp_strip(1032, 336, n, goal, reward_label)
+        hero = stamp_strip(1032, 336, n, goal, reward_label, **GOOGLE_STAMPS)
         hero.save(os.path.join(PUBLIC, "strips", f"google-{n}.png"))
     print(f"Images written for a {goal}-stamp card.")
 
